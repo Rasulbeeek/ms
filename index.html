@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&display=swap" rel="stylesheet">
 <style>
 :root{
+  color-scheme:light dark;
   --bg:#f5f0e4; --card:#fffdf7; --ink:#1f2a24; --mute:#6b756f; --line:#e2dac8;
   --acc:#1e6b52; --acc-ink:#fff; --soft:#e4f0ea; --gold:#b07a12; --gold-bg:#fbefd0;
   --k:1; --ar:"Amiri","Scheherazade New","Noto Naskh Arabic","Geeza Pro","Traditional Arabic",serif;
@@ -66,9 +67,10 @@ audio{width:100%;height:40px;margin-bottom:4px}
 .sx .q,.sx .it{font-size:calc(29px*var(--k))}
 .sxm .q,.sxm .it{font-size:calc(27px*var(--k))}
 /* long rows of single letters (the alphabet): keep seven on a phone line, and split eight evenly instead of leaving one alone */
-.row:has(> :nth-child(7)){gap:4px}
-.row:has(> :nth-child(7)) > .q,.row:has(> :nth-child(7)) > .it{min-width:44px;padding:2px 3px}
-.row:has(> :nth-child(8):last-child){display:grid;grid-template-columns:repeat(4,max-content);justify-content:center}
+.row.n7{gap:4px}
+.row.n7 > .q,.row.n7 > .it{min-width:44px;padding:2px 3px}
+.row.n8{display:grid;grid-template-columns:repeat(4,max-content);justify-content:center}
+.row > .br{flex-basis:100%;height:0}
 .grp{display:inline-flex;gap:4px;padding:4px;border:1px dashed var(--line);border-radius:16px}
 .grp .q{min-width:50px;padding:2px 8px}
 .kal{display:block;width:100%;line-height:2.1;padding:8px 12px}
@@ -126,6 +128,8 @@ body.aux{padding-bottom:24px} body.aux .nav{display:none}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:rtl}
 .opt{font-family:var(--ar);direction:rtl;font-size:calc(32px*var(--k));line-height:1.7;min-height:78px;padding:4px 8px;border-radius:14px;
   background:var(--soft);border:2px solid transparent}
+.opt.long{font-size:calc(23px*var(--k));line-height:1.9}
+.opt.on{outline:3px solid var(--gold);outline-offset:1px}
 .opt.ok{background:#1f8a5b;color:#fff} .opt.no{background:#c0392b;color:#fff} .opt:disabled{cursor:default}
 .verdict{text-align:center;font-weight:700;margin:14px 0 8px;min-height:24px}
 .verdict.ok{color:#1f8a5b} .verdict.no{color:#c0392b}
@@ -284,6 +288,24 @@ function syncSeq(){
   b.textContent = queue ? '■ To‘xtatish' : '▶ Ketma-ket tinglash';
 }
 
+// ---- rows ----
+function prepRows(root){
+  root.querySelectorAll('.row').forEach(r => {
+    r.querySelectorAll(':scope > .br').forEach(b => b.remove());
+    const kids = [...r.children], n = kids.length;
+    r.classList.toggle('n7', n >= 7); r.classList.toggle('n8', n === 8);
+    if (n < 3 || getComputedStyle(r).display !== 'flex') return;
+    const lines = new Set(kids.map(e => Math.round(e.getBoundingClientRect().top))).size;
+    if (lines < 2) return;
+    const per = Math.ceil(n / lines);
+    kids.forEach((e, i) => { if (i && i % per === 0) { const b = document.createElement('i'); b.className = 'br'; r.insertBefore(b, e); } });
+  });
+}
+let rowsT = 0;
+const relayout = () => { clearTimeout(rowsT); rowsT = setTimeout(() => prepRows($('main')), 120); };
+window.addEventListener('resize', relayout);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+
 // ---- rendering ----
 const pad = n => String(n).padStart(3, '0');
 function render(id){
@@ -319,6 +341,7 @@ function render(id){
        'Oyatlar qiroati: Mahmud Xalil al-Husariy.</p>';
   m.innerHTML = h;
   trNodes($('body'));
+  prepRows(m);
   $('ttl').textContent = tr(L.t);
   $('sub').textContent = cur ? cur + ' / ' + (LESSONS.length - 1) + '-dars' : 'Muallimi soniy';
   document.title = tr(L.t) + ' — Muallimi soniy';
@@ -424,6 +447,18 @@ const drillChoices = (g, f) => DRILLS[g].L.map((l, li) => drillItem(g, li, f));
 function choicesFor(item){
   return item.c[0] === 'L' ? lessonChoices(item, +item.c.slice(1)) : shuffle(drillChoices(+item.c.slice(1), item.f));
 }
+function currentItem(r){
+  if (r.c[0] === 'L') return pool(+r.c.slice(1)).find(o => o.id === r.id) || null;
+  const g = +r.c.slice(1), d = DRILLS[g];
+  if (!d || !d.fs.includes(r.f)) return null;
+  const li = d.L.findIndex(l => String(l.f[r.f].id) === r.id);
+  return li < 0 ? null : drillItem(g, li, r.f);
+}
+for (const key of Object.keys(rev)) {
+  let it = null;
+  try { it = currentItem(rev[key]); } catch (e) {}
+  if (it && typeof rev[key].box === 'number' && typeof rev[key].due === 'number') rev[key].t = it.t; else delete rev[key];
+}
 function dueItems(){ const d = today(); return Object.values(rev).filter(r => r.due <= d); }
 function record(item, right){
   const key = item.c + ':' + item.id, r = rev[key];
@@ -439,7 +474,7 @@ function aux(title, sub){
 function quizStart(n){
   quiz = null; aux('Sinov', tr(LESSONS[n].t));
   $('main').innerHTML = '<section class="card"><h2 class="sec">' + n + '-dars bo‘yicha sinov</h2>' +
-    '<p class="hint">Avval xato qilingan so‘zlar birinchi bo‘lib so‘raladi. Xatolar «Xatolarni takrorlash» ro‘yxatiga tushadi.</p>' +
+    '<p class="hint">Har safar ' + Math.min(QUIZ_LEN, pool(n).length) + ' ta savol. Avval xato qilingan so‘zlar albatta qayta so‘raladi; yangi xatolar «Xatolarni takrorlash» ro‘yxatiga tushadi.</p>' +
     '<div class="stack"><button class="btn pri" data-act="listen" data-n="' + n + '">Eshitib topish</button>' +
     '<button class="btn" data-act="read" data-n="' + n + '">O‘zim o‘qib, keyin tekshirish</button>' +
     '<button class="btn" data-href="d-' + n + '">← Darsga qaytish</button></div></section>';
@@ -480,7 +515,7 @@ function showQuestion(){
   let h = '<section class="card"><div class="qhead"><span>' + (quiz.i + 1) + ' / ' + quiz.qs.length + '</span><span>To‘g‘ri: ' + quiz.right + '</span></div>';
   if (quiz.mode === 'listen') {
     h += '<p class="hint tc">Tinglang va to‘g‘ri yozilishini tanlang.</p><button class="hear" data-act="hear" aria-label="Qayta eshitish">🔊</button>' +
-         '<div class="opts">' + q.choices.map((c, k) => '<button class="opt" lang="ar" data-act="pick" data-k="' + k + '">' + esc(c.t) + '</button>').join('') + '</div>';
+         '<div class="opts">' + q.choices.map((c, k) => '<button class="opt' + (c.t.length > 16 ? ' long' : '') + '" lang="ar" data-act="pick" data-k="' + k + '">' + esc(c.t) + '</button>').join('') + '</div>';
   } else {
     h += '<p class="hint tc">Ovoz chiqarib o‘qing, keyin tekshiring.</p><p class="word" lang="ar">' + esc(q.item.t) + '</p>' +
          '<div class="stack" id="selfcheck"><button class="btn pri" data-act="reveal">🔊 Tekshirish</button></div>';
@@ -504,11 +539,14 @@ function quizAct(act, el){
   if (!quiz) return;
   const q = quiz.qs[quiz.i];
   if (act === 'hear') return hear();
-  if (act === 'pick' && !quiz.done) {
+  if (act === 'pick' && quiz.done) return play(sndOf(q.choices[+el.dataset.k]), el);   // after answering: tap any option to hear it and compare
+  if (act === 'pick') {
     const right = q.choices[+el.dataset.k].t === q.item.t;
-    document.querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; if (q.choices[k].t === q.item.t) b.classList.add('ok'); });
+    document.querySelectorAll('.opt').forEach((b, k) => { if (q.choices[k].t === q.item.t) b.classList.add('ok'); });
     if (!right) el.classList.add('no');
-    return settle(right);
+    settle(right);
+    $('after').insertAdjacentHTML('afterbegin', '<p class="hint tc" style="margin:0">Variantlarni bosib, har birining o‘qilishini solishtiring.</p>');
+    return;
   }
   if (act === 'reveal' && !quiz.done) {
     hear();
@@ -528,13 +566,14 @@ function showResult(){
   let h = '<section class="card"><p class="score">' + r + ' / ' + n + '<small>' + (r === n ? 'Barakalla, xatosiz!' : 'Xatolar takrorlash ro‘yxatiga qo‘shildi.') + '</small></p>';
   if (quiz.wrong.length) {
     const seen = new Set();
-    h += '<h2 class="sec" style="margin-top:16px">Xato qilinganlar — bosib tinglang</h2><div class="row">' +
+    h += '<h2 class="sec" style="margin-top:16px">Xato qilinganlar — bosib tinglang</h2><div class="row sxm">' +
       quiz.wrong.filter(w => !seen.has(w.id) && seen.add(w.id)).map(w => '<span class="q" lang="ar" data-s="' + w.id + '">' + esc(w.t) + '</span>').join('') + '</div>';
   }
   h += '<div class="stack"><button class="btn pri" data-href="' + quiz.again + '">Yana bir marta</button>' +
        '<button class="btn" data-href="' + quiz.back + '">← Orqaga</button></div></section>';
   quiz = null;
   $('main').innerHTML = h;
+  prepRows($('main'));
 }
 function renderDrill(g){
   quiz = null;
@@ -556,6 +595,7 @@ function renderDrill(g){
        '<div class="stack"><button class="btn pri" data-act="drillquiz" data-g="' + g + '">Sinovni boshlash</button>' +
        '<button class="btn" data-href="d-' + cur + '">← Darsga qaytish</button></div></section>';
   $('main').innerHTML = h;
+  prepRows($('main'));
 }
 
 // ---- events ----
@@ -593,7 +633,7 @@ $('list').addEventListener('click', e => {
   $('sheet').classList.remove('open');
   if (b.dataset.href) nav(b.dataset.href); else go(+b.dataset.go);
 });
-function setScale(v){ scale = Math.max(.7, Math.min(1.6, Math.round(v * 10) / 10)); document.documentElement.style.setProperty('--k', scale); store.set('fs', scale); }
+function setScale(v){ scale = Math.max(.7, Math.min(1.6, Math.round(v * 10) / 10)); document.documentElement.style.setProperty('--k', scale); store.set('fs', scale); prepRows($('main')); }
 $('fsUp').onclick = () => setScale(scale + .1);
 $('fsDown').onclick = () => setScale(scale - .1);
 function syncScript(){ $('scr').textContent = script === 'lat' ? 'Кир' : 'Lot'; }
