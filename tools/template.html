@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1e6b52">
+<title>Muallimi soniy</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e6b52'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23fff' font-family='serif'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f5f0e4; --card:#fffdf7; --ink:#1f2a24; --mute:#6b756f; --line:#e2dac8;
+  --acc:#1e6b52; --acc-ink:#fff; --soft:#e4f0ea; --gold:#b07a12; --gold-bg:#fbefd0;
+  --k:1; --ar:"Scheherazade New","Noto Naskh Arabic","Geeza Pro","Traditional Arabic",serif;
+  --qr:"Amiri Quran","Scheherazade New","Noto Naskh Arabic","Geeza Pro",serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1513; --card:#18211e; --ink:#ebe6d9; --mute:#98a39d; --line:#2a3632;
+  --acc:#57c09c; --acc-ink:#08231a; --soft:#1d2f29; --gold:#e6b450; --gold-bg:#3a2f14;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 10px;
+  background:var(--acc);color:var(--acc-ink)}
+.top h1{flex:1;min-width:0;margin:0;font-size:17px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;font-size:11.5px;font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:44px;height:44px;border-radius:12px;font-size:15px;font-weight:650;display:grid;place-items:center;padding:0 8px}
+.ib:active{background:rgba(255,255,255,.18)}
+.bar{height:3px;background:rgba(0,0,0,.18)} .bar i{display:block;height:100%;width:0;background:var(--gold)}
+
+main{max-width:680px;margin:0 auto;padding:14px 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px;margin-bottom:14px}
+.sec{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.hint{font-size:13.5px;color:var(--mute);margin:0 0 10px}
+
+/* lesson tools */
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.btn{min-height:44px;padding:0 12px;white-space:nowrap;border-radius:12px;background:var(--soft);color:var(--acc);font-weight:650}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn[aria-pressed=true]{background:var(--gold-bg);color:var(--gold)}
+audio{width:100%;height:40px;margin-bottom:4px}
+.cap{font-size:13px;color:var(--mute);margin:0 0 4px}
+
+/* primer content */
+.les{font-size:15.5px}
+.les .blk{margin:6px 0}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;direction:rtl;margin:10px 0}
+.q,.it{font-family:var(--ar);direction:rtl;font-size:calc(34px*var(--k));line-height:1.75;
+  min-width:48px;min-height:56px;padding:2px 9px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;
+  text-align:center;position:relative}
+.q{background:var(--soft);border:1px solid transparent;cursor:pointer;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;transition:transform .08s,background .15s}
+.q:active{transform:scale(.95)}
+.q.on{background:var(--acc);color:var(--acc-ink)}
+.q.err{border-color:#c0392b}
+.it{color:var(--mute)}
+.x{font-size:calc(52px*var(--k));min-width:84px;min-height:84px}
+.s .q,.s .it{font-size:calc(31px*var(--k))}
+.sx .q,.sx .it{font-size:calc(29px*var(--k))}
+.sxm .q,.sxm .it{font-size:calc(27px*var(--k))}
+/* long rows of single letters (the alphabet): keep seven on a phone line, and split eight evenly instead of leaving one alone */
+.row.n7{gap:4px}
+.row.n7 > .q,.row.n7 > .it{min-width:44px;padding:2px 3px}
+.row.n8{display:grid;grid-template-columns:repeat(4,max-content);justify-content:center}
+.row > .br{flex-basis:100%;height:0}
+.grp{display:inline-flex;gap:4px;padding:4px;border:1px dashed var(--line);border-radius:16px}
+.grp .q{min-width:50px;padding:2px 8px}
+.kal{display:block;width:100%;line-height:2.1;padding:8px 12px}
+.mk{position:absolute;width:.25em;color:var(--gold)}
+.tx{display:inline}
+.h3{text-align:center;font-weight:700;font-size:17px;margin:14px 0 4px}
+.tc{text-align:center}
+.arh{text-align:center;font-family:var(--ar);font-size:calc(34px*var(--k));direction:rtl}
+.les p{margin:8px 0}
+.les hr{border:0;border-top:1px dashed var(--line);margin:18px 0}
+.bsm{font-family:var(--qr);direction:rtl;text-align:center;font-size:calc(27px*var(--k));line-height:2.2;color:var(--gold)}
+.ayat{direction:rtl;text-align:center;line-height:1}
+.q.ay{display:inline;font-family:var(--qr);font-size:calc(28px*var(--k));line-height:2.45;padding:4px 6px;border-radius:10px;
+  background:none;min-width:0;min-height:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.q.ay.on{background:var(--acc);color:var(--acc-ink)}
+
+/* Quran examples */
+.ex{border-top:1px solid var(--line);padding:12px 0 4px}
+.ex:first-of-type{border-top:0;padding-top:0}
+.ex .ar{font-family:var(--qr);direction:rtl;text-align:right;font-size:calc(27px*var(--k));line-height:2.4;margin:0}
+.ex .ar .hl{color:var(--gold);background:var(--gold-bg);border-radius:8px;padding:2px 3px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Madinah mushaf page fonts: one glyph per word, exactly as printed */
+.qcf{font-weight:400;font-style:normal;font-synthesis:none;font-feature-settings:normal;letter-spacing:0}
+.ex .ar .qcf,.q.ay .qcf,.bsm .qcf{font-size:1.12em;line-height:inherit}
+.ex .meta{display:flex;align-items:center;gap:10px;margin-top:6px}
+.ex .ref{flex:1;font-size:13.5px;color:var(--mute)}
+.play{width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-size:15px;flex:none}
+.play.on{background:var(--gold);color:#201400}
+
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:var(--card);border-top:1px solid var(--line)}
+.nav .btn{flex:1} .nav .btn.pri{flex:1.6} .nav .btn:disabled{opacity:.35}
+
+/* lesson list */
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch}
+.sheet.open{display:block}
+.sheet .top{position:sticky}
+.list{max-width:680px;margin:0 auto;padding:6px 12px 40px}
+.list h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:18px 4px 8px}
+.grid{direction:rtl;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.lt{aspect-ratio:1;border-radius:14px;background:var(--card);border:1px solid var(--line);font:calc(30px) var(--ar);position:relative}
+.li{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left;padding:6px 12px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);margin-bottom:6px}
+.li span{flex:1} .li em{font-style:normal;color:var(--mute);font-size:13px;min-width:22px}
+.done::after{content:"✓";color:var(--acc);font:700 14px system-ui}
+.lt.done::after{position:absolute;top:3px;right:6px;font-size:12px}
+.cur{outline:2px solid var(--acc);outline-offset:1px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;
+  background:#2b2b2b;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:88vw;display:none}
+.toast.show{display:block}
+/* quizzes and drills */
+body.aux{padding-bottom:24px} body.aux .nav{display:none}
+.qhead{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:var(--mute);margin-bottom:6px}
+.word{font-family:var(--ar);direction:rtl;text-align:center;font-size:calc(60px*var(--k));line-height:2;margin:4px 0 10px}
+.hear{display:block;width:96px;height:96px;margin:10px auto 18px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-size:34px}
+.hear.on{background:var(--gold);color:#201400}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:rtl}
+.opt{font-family:var(--ar);direction:rtl;font-size:calc(32px*var(--k));line-height:1.7;min-height:78px;padding:4px 8px;border-radius:14px;
+  background:var(--soft);border:2px solid transparent}
+.opt.long{font-size:calc(23px*var(--k));line-height:1.9}
+.opt.on{outline:3px solid var(--gold);outline-offset:1px}
+.opt.ok{background:#1f8a5b;color:#fff} .opt.no{background:#c0392b;color:#fff} .opt:disabled{cursor:default}
+.verdict{text-align:center;font-weight:700;margin:14px 0 8px;min-height:24px}
+.verdict.ok{color:#1f8a5b} .verdict.no{color:#c0392b}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:12px} .stack .btn{min-height:50px;white-space:normal}
+.score{text-align:center;font-size:44px;font-weight:750;margin:8px 0 0} .score small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+.tips{margin:0 0 6px;padding-left:18px;font-size:14.5px} .tips li{margin-bottom:6px}
+.frow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;direction:rtl;margin:8px 0;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.frow:last-of-type{border-bottom:0}
+.lname{font:12.5px system-ui;color:var(--mute);display:block;line-height:1.2}
+.q.col{flex-direction:column;min-width:72px;padding:4px 10px 8px}
+/* video lessons */
+.vids{display:flex;flex-direction:column;gap:8px}
+.vid{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--soft);color:var(--ink);
+  text-decoration:none;font-size:14.5px;line-height:1.35}
+.vid i{flex:none;width:36px;height:36px;border-radius:50%;background:#c4302b;color:#fff;display:grid;place-items:center;font-style:normal;font-size:13px}
+.vid small{display:block;color:var(--mute);font-size:12px}
+.frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.frame.short{aspect-ratio:9/16;max-width:300px;margin:0 auto}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.poster{position:absolute;inset:0;width:100%;height:100%;background:#000 center/cover no-repeat;display:grid;place-items:center}
+.poster span{width:68px;height:68px;border-radius:50%;background:rgba(196,48,43,.95);color:#fff;font-size:26px;display:grid;place-items:center}
+.vtitle{font-size:14.5px;margin:8px 0 10px}
+button.vid{width:100%;text-align:left;border:2px solid transparent} button.vid.act{border-color:var(--acc)}
+.vnote{font-size:13px;color:var(--mute);margin:10px 0 0}
+.step{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.step b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;font-size:13px;letter-spacing:0}
+.src h3{font-size:15px;margin:16px 0 6px} .src h3:first-child{margin-top:0}
+.src ul{margin:0;padding-left:18px;font-size:14.5px} .src li{margin-bottom:6px} .src a{color:var(--acc);overflow-wrap:anywhere}
+.src p{font-size:14.5px;margin:6px 0}
+.linkbtn{color:var(--acc);text-decoration:underline;padding:0;font-size:inherit}
+.foot{font-size:12.5px;color:var(--mute);text-align:center;margin:18px 8px 0}
+.foot a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="ib" id="menuBtn" aria-label="Darslar ro‘yxati">☰</button>
+  <h1><span id="ttl">Muallimi soniy</span><small id="sub"></small></h1>
+  <button class="ib" id="fsDown" aria-label="Harflarni kichraytirish">A−</button>
+  <button class="ib" id="fsUp" aria-label="Harflarni kattalashtirish">A+</button>
+  <button class="ib" id="scr" data-keep>Кир</button>
+</header>
+<div class="bar"><i id="prog"></i></div>
+
+<main id="main"></main>
+
+<nav class="nav">
+  <button class="btn" id="prev">← Oldingi</button>
+  <button class="btn pri" id="doneBtn">O‘rgandim ✓</button>
+  <button class="btn" id="next">Keyingi →</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-label="Darslar">
+  <div class="top"><h1>Darslar</h1><button class="ib" id="closeSheet" aria-label="Yopish">✕</button></div>
+  <div class="list" id="list"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script id="drills" type="application/json">/*__DRILLS__*/</script>
+<script>
+const LESSONS = JSON.parse(document.getElementById('data').textContent);
+const DRILLS = JSON.parse(document.getElementById('drills').textContent);
+const FORM_NAMES = {a: 'Fatha bilan', i: 'Kasra bilan', u: 'Zamma bilan', A: 'Cho‘ziq «a»', I: 'Cho‘ziq «i»', U: 'Cho‘ziq «u»'};
+const QUIZ_LEN = 10, LAST_QUIZ_LESSON = 55;
+const VIDEO_KIND = {dars: 'Video dars', '10x': '10 marta takror', sura: 'Surani o‘qishni o‘rganish', tajvid: 'Tajvid darsi (chuqurroq)'};
+// YouTube refuses to play inside a page opened straight from a file, so there the video opens on YouTube instead
+const CAN_EMBED = /^https?:$/.test(location.protocol);
+const SND = 'https://new.islom.uz/mp3/soniy/';
+const AYAH = 'https://everyayah.com/data/Husary_Muallim_128kbps/';
+const GROUPS = [['Kirish',0,0],['Alifbo va harflar',1,29],['Madli harflar',30,34],['Tashdid va tanvin',35,43],
+                ['Qoidalar',44,55],['Suralar',56,81]];
+const $ = id => document.getElementById(id);
+
+// ---- per-device conveniences (may be unavailable) ----
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('ms2.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v){ try { localStorage.setItem('ms2.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let done = new Set(store.get('done', []));
+let script = store.get('script', 'lat');
+let scale = store.get('fs', 1);
+let cur = 0;
+
+// ---- Uzbek Cyrillic -> Latin ----
+const MAP = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',
+  с:'s',т:'t',у:'u',ф:'f',х:'x',ц:'ts',ч:'ch',ш:'sh',щ:'sh',ъ:'’',ы:'i',ь:'',э:'e',ю:'yu',я:'ya',ў:'o‘',қ:'q',ғ:'g‘',ҳ:'h'};
+const VOW = /[аеёиоуэюяў]/i, CYR = /[\u0400-\u04FF]/;
+function lat(s){
+  return s.replace(/[\u0400-\u04FF]/g, (c, i) => {
+    const l = c.toLowerCase(); let r = MAP[l];
+    if (r === undefined) return c;
+    const p = s[i - 1], n = s[i + 1];
+    if (l === 'е' && (!p || !CYR.test(p) || VOW.test(p))) r = 'ye';
+    if (l === 'ц' && (!p || !VOW.test(p))) r = 's';
+    if (c !== l && r) {
+      const nextUp = n && CYR.test(n) && n !== n.toLowerCase();
+      const prevUp = p && CYR.test(p) && p !== p.toLowerCase();
+      r = (nextUp || (prevUp && !(n && CYR.test(n)))) ? r.toUpperCase() : r[0].toUpperCase() + r.slice(1);
+    }
+    return r;
+  });
+}
+// ---- Uzbek Latin -> Cyrillic ----
+// Names of sites and fonts stay as they are written.
+const KEEP_RE = /(YouTube|Scheherazade New|Amiri Quran|Amiri|https?|think|this|\b\d+[Xx]\b|[\w-]+\.(?:uz|com|cloud)\b)/;
+const CMAP = {a:'а',b:'б',d:'д',f:'ф',g:'г',h:'ҳ',i:'и',j:'ж',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',q:'қ',r:'р',s:'с',t:'т',u:'у',v:'в',x:'х',y:'й',z:'з',
+  sh:'ш',ch:'ч',yo:'ё',yu:'ю',ya:'я',ye:'е'};
+const APOS = "‘ʻ'`’ʼ";
+function cyrPart(s){
+  return s.replace(/g[‘ʻ'`’ʼ]|o[‘ʻ'`]|s[’ʼ'](?=h)|sh|ch|y(?:o(?![‘ʻ'`])|u|a|e)|[’ʼ']|[a-z]/gi, (m, i) => {
+    const l = m.toLowerCase(), prev = s[i - 1] || '';
+    let r;
+    if (l[0] === 'g' && m.length === 2 && APOS.includes(m[1])) r = 'ғ';
+    else if (l[0] === 'o' && m.length === 2) r = 'ў';
+    else if (l[0] === 's' && m.length === 2 && APOS.includes(m[1])) r = 'с';          // mus’haf -> мусҳаф
+    else if (APOS.includes(m)) return /[A-Za-z\u0400-\u04FF]/.test(prev) ? 'ъ' : m;  // tutuq belgisi
+    else if (l === 'e') r = (!/[A-Za-z\u0400-\u04FF‘ʻ’ʼ']/.test(prev) || /[aeiou‘ʻ]/i.test(prev)) ? 'э' : 'е';
+    else r = CMAP[l];
+    if (r === undefined) return m;
+    return m[0] !== m[0].toLowerCase() ? r.toUpperCase() : r;
+  });
+}
+// One spelling for Latin text wherever it came from: o‘ g‘ with ‘, the tutuq sign as ’, and sh/ch instead of ş/ç.
+const TR = {'ş':'sh','Ş':'Sh','ç':'ch','Ç':'Ch','ğ':'g‘','Ğ':'G‘','ö':'o‘','Ö':'O‘','ü':'u','Ü':'U','ı':'i','İ':'I'};
+function latNorm(s){
+  return s.replace(/[şŞçÇğĞöÖüÜıİ]/g, c => TR[c])
+          .replace(/([Gg])['ʻ`’ʼ‘]/g, '$1‘')
+          .replace(/([Oo])['ʻ`]/g, '$1‘')
+          .replace(/([A-Za-z‘])['ʼʻ`]/g, '$1’');
+}
+const toCyr = s => s.split(KEEP_RE).map((part, i) => i % 2 ? part : cyrPart(latNorm(part))).join('');
+const conv = s => script === 'lat' ? latNorm(lat(s)) : toCyr(s);
+const tr = s => s;   // text is written in its original script; localize() converts everything that reaches the page
+
+// Every piece of text on the page goes through here, whichever script it was written in, so the switch covers the whole page.
+const l10n = new WeakMap();
+const HAS_TEXT = /[A-Za-z\u0400-\u04FF]/;
+function localizeNode(n){
+  let o = l10n.get(n);
+  if (!o || n.nodeValue !== o.out) { o = {src: n.nodeValue, out: null}; l10n.set(n, o); }   // new, or rewritten by the page since
+  if (!HAS_TEXT.test(o.src)) { o.out = o.src; return; }
+  const p = n.parentElement;
+  if (!p || p.closest('[data-keep],script,style')) { o.out = o.src; return; }
+  const lg = p.closest('[lang]');
+  if (lg && lg.lang === 'ar') { o.out = o.src; return; }
+  o.out = conv(o.src);
+  if (n.nodeValue !== o.out) n.nodeValue = o.out;
+}
+function localize(root){
+  if (root.nodeType === 3) return localizeNode(root);
+  if (root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) localizeNode(n);
+  const labelled = root.querySelectorAll ? [...root.querySelectorAll('[aria-label]')] : [];
+  if (root.hasAttribute && root.hasAttribute('aria-label')) labelled.push(root);
+  for (const e of labelled) {
+    if (e.dataset.al === undefined || e.getAttribute('aria-label') !== e.dataset.alOut) e.dataset.al = e.getAttribute('aria-label');
+    e.dataset.alOut = conv(e.dataset.al);
+    if (e.getAttribute('aria-label') !== e.dataset.alOut) e.setAttribute('aria-label', e.dataset.alOut);
+  }
+}
+let pageTitle = 'Muallimi soniy';
+function setTitle(t){ pageTitle = t; document.title = conv(t) + ' — ' + conv('Muallimi soniy'); }
+new MutationObserver(recs => {
+  for (const r of recs) {
+    if (r.type === 'characterData') localizeNode(r.target);
+    else r.addedNodes.forEach(localize);
+  }
+}).observe(document.body, {childList: true, characterData: true, subtree: true});
+
+// ---- audio ----
+const player = new Audio();
+player.preload = 'auto';
+let activeEl = null, queue = null, toastT = 0, waitT = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500); }
+function clearActive(){ if (activeEl) activeEl.classList.remove('on'); activeEl = null; }
+function stopAll(){ queue = null; clearTimeout(waitT); player.pause(); clearActive(); syncSeq(); }
+function play(src, el){
+  const pa = document.querySelector('#main audio'); if (pa) pa.pause();
+  pauseVideos();
+  clearActive(); activeEl = el; el.classList.add('on'); el.classList.remove('err');
+  player.src = src;
+  clearTimeout(waitT);
+  // a load that never starts would otherwise leave the item highlighted for good
+  waitT = setTimeout(() => { if (activeEl === el && player.currentTime === 0) { player.pause(); fail(el); } }, 12000);
+  player.play().catch(err => {
+    if (err && err.name === 'AbortError') return;
+    if (activeEl !== el) return;
+    if (err && err.name === 'NotAllowedError') {  // the browser wants a tap before any sound
+      clearTimeout(waitT); clearActive(); toast('Tinglash uchun tugmani bosing.'); queue = null; syncSeq(); return;
+    }
+    fail(el);
+  });
+}
+function fail(el){
+  clearTimeout(waitT);
+  if (activeEl === el) activeEl = null;
+  if (el) { el.classList.remove('on'); el.classList.add('err'); }
+  toast('Tovush yuklanmadi. Internet aloqasini tekshiring.');
+  queue = null; syncSeq();
+}
+// some browsers report a decode error at the very end of a clip that has already been heard: that is an ending, not a failure
+player.addEventListener('error', () => { if (!activeEl) return; if (player.currentTime > 0.3) finished(); else fail(activeEl); });
+player.addEventListener('playing', () => clearTimeout(waitT));
+player.addEventListener('ended', finished);
+function finished(){
+  clearTimeout(waitT);
+  clearActive();
+  if (queue && queue.length) { const el = queue.shift(); setTimeout(() => { if (queue) playItem(el, true); }, 450); }
+  else { queue = null; syncSeq(); }
+}
+function playItem(el, fromQueue){
+  if (!fromQueue) { queue = null; syncSeq(); }
+  if (fromQueue) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+  play(SND + el.dataset.s + '.aac', el);
+}
+function syncSeq(){
+  const b = $('seq'); if (!b) return;
+  b.setAttribute('aria-pressed', queue ? 'true' : 'false');
+  b.textContent = queue ? '■ To‘xtatish' : '▶ Ketma-ket tinglash';
+}
+
+// ---- Madinah mushaf glyphs ----
+// The ayahs first appear in ordinary Unicode text; once the mushaf font of their page arrives they switch to the printed mushaf's own glyphs.
+const QCF_URL = 'https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p';
+const qcfLoads = {};
+function qcfFont(p){
+  if (!qcfLoads[p]) {
+    try {
+      const f = new FontFace('qcf' + p, 'url(' + QCF_URL + p + '.woff2) format("woff2")');
+      qcfLoads[p] = f.load().then(() => { document.fonts.add(f); });
+    } catch (e) { qcfLoads[p] = Promise.reject(e); }
+    qcfLoads[p].catch(() => { delete qcfLoads[p]; });   // offline now: keep the Unicode text, try again on the next visit
+  }
+  return qcfLoads[p];
+}
+function applyMushaf(root){
+  const els = [...root.querySelectorAll('.qg:not(.qcf)')];
+  for (const p of new Set(els.map(e => e.dataset.p))) {
+    qcfFont(p).then(() => {
+      for (const e of els) if (e.dataset.p === p && e.isConnected) { e.textContent = e.dataset.g.replace(/ (\S+)$/, '\u00A0$1'); e.style.fontFamily = 'qcf' + p; e.classList.add('qcf'); }
+    }, () => {});
+  }
+}
+
+// ---- rows ----
+function prepRows(root){
+  root.querySelectorAll('.row').forEach(r => {
+    r.querySelectorAll(':scope > .br').forEach(b => b.remove());
+    const kids = [...r.children], n = kids.length;
+    r.classList.toggle('n7', n >= 7); r.classList.toggle('n8', n === 8);
+    if (n < 3 || getComputedStyle(r).display !== 'flex') return;
+    const lines = new Set(kids.map(e => Math.round(e.getBoundingClientRect().top))).size;
+    if (lines < 2) return;
+    const per = Math.ceil(n / lines);
+    kids.forEach((e, i) => { if (i && i % per === 0) { const b = document.createElement('i'); b.className = 'br'; r.insertBefore(b, e); } });
+  });
+}
+let rowsT = 0;
+const relayout = () => { clearTimeout(rowsT); rowsT = setTimeout(() => prepRows($('main')), 120); };
+window.addEventListener('resize', relayout);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+
+// ---- rendering ----
+const pad = n => String(n).padStart(3, '0');
+function render(id){
+  stopAll(); quiz = null;
+  document.body.classList.remove('aux');
+  cur = Math.max(0, Math.min(LESSONS.length - 1, id | 0));
+  const L = LESSONS[cur], m = $('main');
+  let k = 0;
+  const step = text => '<h2 class="step"><b>' + (++k) + '</b>' + text + '</h2>';
+  const hasQ = L.h.includes('class="q');
+  let h = videoCard(L.v, cur ? step('Ustozni tomosha qiling') : '');
+  h += '<section class="card les">';
+  if (hasQ) {
+    h += step('Tinglang va ortidan takrorlang') +
+         '<p class="hint">Harf yoki so‘z ustiga bosing — o‘qilishi eshitiladi. Har birini ovoz chiqarib takrorlang.</p><div class="tools"><button class="btn" id="seq"></button></div>';
+  }
+  if (L.au) h += '<p class="cap">Butun darsni tinglash:</p><audio controls preload="none" src="' + L.au + '"></audio>';
+  h += '<div id="body">' + L.h + '</div></section>';
+  if (canQuiz(cur)) {
+    h += '<section class="card">' + step('O‘zingizni sinang') + '<p class="hint">Darsni o‘zlashtirganingizni tekshiring: eshitib toping yoki o‘zingiz o‘qib, keyin solishtiring.</p>' +
+         '<div class="stack" style="margin-top:0"><button class="btn pri" data-href="s-' + cur + '">✎ Sinov' + bestLabel('L' + cur) + '</button></div></section>';
+  }
+  if (L.x) {
+    h += '<section class="card">' + step('Qur’onda ko‘ring') + '<p class="hint">' + L.xl + '. Ajratilgan so‘zlarga e’tibor bering.</p>';
+    for (const x of L.x) {
+      const words = x.w.map(w => '<span class="qg' + (w[2] ? ' hl' : '') + '" data-p="' + w[3] + '" data-g="' + w[0] + '">' + w[1] + '</span>').join(' ') +
+        '\u00A0<span class="qg" data-p="' + x.e[1] + '" data-g="' + x.e[0] + '">\u06DD' + String(x.a).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + '</span>';
+      h += '<div class="ex"><p class="ar" lang="ar">' + words + '</p><div class="meta"><span class="ref">' + x.n + ' surasi, ' + x.a +
+           '-oyat</span><button class="play" data-a="' + pad(x.s) + pad(x.a) + '" aria-label="Oyatni tinglash">▶</button></div></div>';
+    }
+    h += '</section>';
+  }
+  h += '<p class="foot">Matn va harf tovushlari: <a href="https://islom.uz/kitob/1" rel="noopener">islom.uz</a> ' +
+       '(qori Jahongir Ne’matov). Video darslar: <a href="https://www.youtube.com/@jahongirmuqriy" target="_blank" rel="noopener">Jahongir qori Ne’matov YouTube kanali</a>. ' +
+       'Oyatlar qiroati: Mahmud Xalil al-Husariy. <button class="linkbtn" data-href="manbalar">Barcha manbalar</button></p>';
+  m.innerHTML = h;
+  prepRows(m);
+  applyMushaf(m);
+  $('ttl').textContent = tr(L.t);
+  $('sub').textContent = cur ? cur + ' / ' + (LESSONS.length - 1) + '-dars' : 'Muallimi soniy';
+  setTitle(L.t);
+  $('prev').disabled = cur === 0;
+  $('next').disabled = cur === LESSONS.length - 1;
+  syncDone(); syncSeq();
+  store.set('last', cur);
+  window.scrollTo(0, 0);
+  localize(document.body);   // header, buttons and lesson are all in the chosen script before the function returns
+}
+function syncDone(){
+  const d = done.has(cur);
+  $('doneBtn').textContent = d ? '✓ O‘rganilgan' : 'O‘rgandim ✓';
+  $('doneBtn').setAttribute('aria-pressed', d ? 'true' : 'false');
+  $('prog').style.width = (100 * done.size / (LESSONS.length - 1)) + '%';
+}
+const ytUrl = v => 'https://www.youtube.com/' + (v.s ? 'shorts/' : 'watch?v=') + v.id;
+function videoCard(list, head){
+  if (!list || !list.length) return '';
+  const label = v => '<span>' + esc(tr(v.t)) + '<small>' + VIDEO_KIND[v.k] + (CAN_EMBED ? '' : ' · YouTube orqali ochiladi') + '</small></span>';
+  let h = '<section class="card" data-videos>' + (head || '<h2 class="sec">Ustozni tomosha qiling</h2>') +
+          '<p class="hint">Jahongir qori Ne’matov darsi: og‘iz harakatiga qarang va ortidan takrorlang.</p>';
+  if (CAN_EMBED) {
+    const v = list[0];
+    h += '<div class="frame' + (v.s ? ' short' : '') + '"><button class="poster" data-vid="' + v.id + '" data-short="' + v.s + '" aria-label="Videoni boshlash" ' +
+         'style="background-image:url(https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg)"><span>▶</span></button></div><p class="vtitle">' + esc(tr(v.t)) + '</p>';
+    if (list.length > 1) h += '<div class="vids">' + list.map((v, i) => '<button class="vid' + (i ? '' : ' act') + '" data-vid="' + v.id + '" data-short="' + v.s + '"><i>▶</i>' + label(v) + '</button>').join('') + '</div>';
+  } else {
+    h += '<div class="vids">' + list.map(v => '<a class="vid" href="' + ytUrl(v) + '" target="_blank" rel="noopener" data-vid="' + v.id + '" data-short="' + v.s + '"><i>▶</i>' + label(v) + '</a>').join('') + '</div>' +
+         '<p class="vnote">Video shu sahifaning o‘zida ochilishi uchun sahifa internet manzili (http) orqali ochilgan bo‘lishi kerak. Fayl sifatida ochilganda YouTube sahifa ichida ijro etmaydi.</p>';
+  }
+  return h + '</section>';
+}
+function playVideo(el){
+  const card = el.closest('[data-videos]'), frame = card.querySelector('.frame');
+  stopAll();
+  frame.className = 'frame' + (el.dataset.short === '1' ? ' short' : '');
+  const i = document.createElement('iframe');
+  i.src = 'https://www.youtube-nocookie.com/embed/' + el.dataset.vid + '?playsinline=1&rel=0&autoplay=1&enablejsapi=1';
+  i.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; i.allowFullscreen = true;
+  i.referrerPolicy = 'strict-origin-when-cross-origin'; i.title = 'Video dars';
+  frame.replaceChildren(i);
+  card.querySelectorAll('.vid').forEach(b => b.classList.toggle('act', b.dataset.vid === el.dataset.vid));
+  const picked = card.querySelector('.vid.act span');
+  if (picked) card.querySelector('.vtitle').textContent = picked.firstChild.textContent;
+  if (el.classList.contains('vid')) frame.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+// a lesson sound and the teacher's video must not talk over each other
+function pauseVideos(){
+  document.querySelectorAll('.frame iframe').forEach(f => { try { f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*'); } catch (e) {} });
+}
+function renderList(){
+  let h = '';
+  for (const [name, a, b] of GROUPS) {
+    if (a === 0) {
+      const due = dueItems().length;
+      h += '<h2>&nbsp;</h2>' + row(LESSONS[0]) + '<button class="li" data-href="manbalar"><em>§</em><span>Manbalar</span></button>' + '<h2>Mashqlar</h2>' +
+        '<button class="li" data-href="t"><em>↻</em><span>Xatolarni takrorlash' + (due ? ' (' + due + ')' : '') + '</span></button>' +
+        DRILLS.map((d, i) => '<button class="li" data-href="m-' + i + '"><em>≈</em><span>O‘xshash harflar: <span lang="ar" style="font-family:var(--ar);font-size:22px">' +
+          d.n + '</span>' + bestLabel('G' + i) + '</span></button>').join('');
+      continue;
+    }
+    h += '<h2>' + name + '</h2>';
+    const items = LESSONS.slice(a, b + 1);
+    if (a === 1) {
+      h += row(items[0]) + '<div class="grid">' + items.slice(1).map(L =>
+        '<button class="lt' + cls(L) + '" data-go="' + L.id + '" aria-label="' + tr(L.t) + '">' + L.ar + '</button>').join('') + '</div>';
+    } else h += items.map(row).join('');
+  }
+  $('list').innerHTML = h;
+}
+const cls = L => (done.has(L.id) ? ' done' : '') + (L.id === cur ? ' cur' : '');
+const row = L => '<button class="li' + cls(L) + '" data-go="' + L.id + '"><em>' + (L.id || '') + '</em><span>' + tr(L.t) + '</span></button>';
+function go(id){ nav('d-' + id); }
+
+// ---- quizzes, similar-letter drills, review of mistakes ----
+let quiz = null;
+let rev = store.get('rev', {});     // mistakes waiting for review: key -> {id, c, t, f, box, due}
+let best = store.get('best', {});   // last quiz result per lesson / drill: key -> [right, total]
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const GAP = [1, 3, 7];              // days until the next review after each right answer
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const pools = {};
+function pool(n){
+  if (!pools[n]) {
+    const t = document.createElement('template'); t.innerHTML = LESSONS[n].h;
+    const seen = new Set();
+    pools[n] = [...t.content.querySelectorAll('.q:not(.kal):not(.ay)')]
+      .map(e => ({id: e.dataset.s, t: e.textContent.replace(/\s+/g, ' ').trim(), c: 'L' + n}))
+      .filter(o => o.t && !seen.has(o.t) && seen.add(o.t));
+  }
+  return pools[n];
+}
+const canQuiz = n => n >= 1 && n <= LAST_QUIZ_LESSON && pool(n).length >= 2;
+function bestLabel(key){ const b = best[key]; return b ? ' <small style="font-weight:400">(' + b[0] + '/' + b[1] + ')</small>' : ''; }
+// answer options: the right one plus up to three others of similar length, all different in spelling
+function lessonChoices(item, n){
+  const others = shuffle(pool(n).filter(o => o.t !== item.t)).sort((a, b) => Math.abs(a.t.length - item.t.length) - Math.abs(b.t.length - item.t.length));
+  return shuffle([item].concat(shuffle(others.slice(0, 6)).slice(0, 3)));
+}
+function drillItem(g, li, f){ const v = DRILLS[g].L[li].f[f]; return {id: String(v.id), t: v.t, c: 'G' + g, f: f}; }
+const drillChoices = (g, f) => DRILLS[g].L.map((l, li) => drillItem(g, li, f));
+function choicesFor(item){
+  return item.c[0] === 'L' ? lessonChoices(item, +item.c.slice(1)) : shuffle(drillChoices(+item.c.slice(1), item.f));
+}
+function currentItem(r){
+  if (r.c[0] === 'L') return pool(+r.c.slice(1)).find(o => o.id === r.id) || null;
+  const g = +r.c.slice(1), d = DRILLS[g];
+  if (!d || !d.fs.includes(r.f)) return null;
+  const li = d.L.findIndex(l => String(l.f[r.f].id) === r.id);
+  return li < 0 ? null : drillItem(g, li, r.f);
+}
+for (const key of Object.keys(rev)) {
+  let it = null;
+  try { it = currentItem(rev[key]); } catch (e) {}
+  if (it && typeof rev[key].box === 'number' && typeof rev[key].due === 'number') rev[key].t = it.t; else delete rev[key];
+}
+function dueItems(){ const d = today(); return Object.values(rev).filter(r => r.due <= d); }
+function record(item, right){
+  const key = item.c + ':' + item.id, r = rev[key];
+  if (!right) rev[key] = {id: item.id, c: item.c, t: item.t, f: item.f, box: 0, due: today()};
+  else if (quiz.review && r) { r.box++; if (r.box > GAP.length) delete rev[key]; else r.due = today() + GAP[r.box - 1]; }
+  store.set('rev', rev);
+}
+function aux(title, sub){
+  stopAll(); document.body.classList.add('aux');
+  $('ttl').textContent = title; $('sub').textContent = sub; setTitle(title);
+  window.scrollTo(0, 0);
+}
+function quizStart(n){
+  quiz = null; aux('Sinov', tr(LESSONS[n].t));
+  $('main').innerHTML = '<section class="card"><h2 class="sec">' + n + '-dars bo‘yicha sinov</h2>' +
+    '<p class="hint">Har safar ' + Math.min(QUIZ_LEN, pool(n).length) + ' ta savol. Avval xato qilingan so‘zlar albatta qayta so‘raladi; yangi xatolar «Xatolarni takrorlash» ro‘yxatiga tushadi.</p>' +
+    '<div class="stack"><button class="btn pri" data-act="listen" data-n="' + n + '">Eshitib topish</button>' +
+    '<button class="btn" data-act="read" data-n="' + n + '">O‘zim o‘qib, keyin tekshirish</button>' +
+    '<button class="btn" data-href="d-' + n + '">← Darsga qaytish</button></div></section>';
+}
+function lessonQuiz(n, mode){
+  const missed = new Set(Object.values(rev).filter(r => r.c === 'L' + n).map(r => r.id));
+  const p = shuffle(pool(n)).sort((a, b) => missed.has(b.id) - missed.has(a.id)).slice(0, QUIZ_LEN);
+  runQuiz({title: 'Sinov', sub: tr(LESSONS[n].t), key: 'L' + n, mode: mode, back: 'd-' + n, again: 's-' + n, items: shuffle(p)});
+}
+function drillQuiz(g){
+  const d = DRILLS[g], items = [];
+  for (let k = 0; k < QUIZ_LEN; k++) items.push(drillItem(g, k % d.L.length, d.fs[Math.floor(Math.random() * d.fs.length)]));
+  runQuiz({title: 'Sinov', sub: 'O‘xshash harflar', key: 'G' + g, mode: 'listen', back: 'm-' + g, again: 'm-' + g, items: shuffle(items)});
+}
+function reviewStart(){
+  quiz = null;
+  const due = shuffle(dueItems()).slice(0, 15);
+  if (!due.length) {
+    aux('Xatolarni takrorlash', '');
+    const later = Object.keys(rev).length;
+    $('main').innerHTML = '<section class="card"><p>' + (later ? 'Bugunga takrorlanadigan narsa qolmadi. Keyingi kunlarga ' + later + ' ta so‘z rejalashtirilgan.'
+      : 'Hozircha takrorlanadigan xato yo‘q. Sinovlarda xato qilingan harf va so‘zlar shu yerda yig‘iladi.') + '</p>' +
+      '<div class="stack"><button class="btn" data-href="d-' + cur + '">← Darsga qaytish</button></div></section>';
+    return;
+  }
+  runQuiz({title: 'Xatolarni takrorlash', sub: '', key: null, mode: 'listen', review: true, back: 'd-' + cur, again: 't',
+           items: due.map(r => ({id: r.id, t: r.t, c: r.c, f: r.f}))});
+}
+function runQuiz(cfg){
+  if (!cfg.items.length) return nav(cfg.back);
+  quiz = Object.assign(cfg, {i: 0, right: 0, wrong: [], done: false});
+  quiz.qs = cfg.items.map(it => ({item: it, choices: choicesFor(it)}));
+  showQuestion();
+}
+function showQuestion(){
+  const q = quiz.qs[quiz.i];
+  aux(quiz.title, quiz.sub); quiz.done = false; quiz.revealed = false;
+  let h = '<section class="card"><div class="qhead"><span>' + (quiz.i + 1) + ' / ' + quiz.qs.length + '</span><span>To‘g‘ri: ' + quiz.right + '</span></div>';
+  if (quiz.mode === 'listen') {
+    h += '<p class="hint tc">Tinglang va to‘g‘ri yozilishini tanlang.</p><button class="hear" data-act="hear" aria-label="Qayta eshitish">🔊</button>' +
+         '<div class="opts">' + q.choices.map((c, k) => '<button class="opt' + (c.t.length > 16 ? ' long' : '') + '" lang="ar" data-act="pick" data-k="' + k + '">' + esc(c.t) + '</button>').join('') + '</div>';
+  } else {
+    h += '<p class="hint tc">Ovoz chiqarib o‘qing, keyin tekshiring.</p><p class="word" lang="ar">' + esc(q.item.t) + '</p>' +
+         '<div class="stack" id="selfcheck"><button class="btn pri" data-act="reveal">🔊 Tekshirish</button></div>';
+  }
+  h += '<p class="verdict" id="verdict"></p><div class="stack" id="after"></div></section>';
+  $('main').innerHTML = h;
+  if (quiz.mode === 'listen') hear();
+}
+const sndOf = item => SND + item.id + '.aac';
+function hear(){ const b = document.querySelector('.hear') || document.querySelector('[data-act=reveal]') || $('verdict'); play(sndOf(quiz.qs[quiz.i].item), b); }
+function settle(right){
+  const q = quiz.qs[quiz.i];
+  quiz.done = true; if (right) quiz.right++; else quiz.wrong.push(q.item);
+  record(q.item, right);
+  const v = $('verdict'); v.textContent = right ? 'To‘g‘ri ✓' : 'Xato ✗'; v.className = 'verdict ' + (right ? 'ok' : 'no');
+  $('after').innerHTML = '<button class="btn pri" data-act="next">' + (quiz.i + 1 < quiz.qs.length ? 'Keyingi →' : 'Natija') + '</button>';
+}
+function quizAct(act, el){
+  if (act === 'listen' || act === 'read') return lessonQuiz(+el.dataset.n, act);
+  if (act === 'drillquiz') return drillQuiz(+el.dataset.g);
+  if (!quiz) return;
+  const q = quiz.qs[quiz.i];
+  if (act === 'hear') return hear();
+  if (act === 'pick' && quiz.done) return play(sndOf(q.choices[+el.dataset.k]), el);   // after answering: tap any option to hear it and compare
+  if (act === 'pick') {
+    const right = q.choices[+el.dataset.k].t === q.item.t;
+    document.querySelectorAll('.opt').forEach((b, k) => { if (q.choices[k].t === q.item.t) b.classList.add('ok'); });
+    if (!right) el.classList.add('no');
+    settle(right);
+    $('after').insertAdjacentHTML('afterbegin', '<p class="hint tc" style="margin:0">Variantlarni bosib, har birining o‘qilishini solishtiring.</p>');
+    return;
+  }
+  if (act === 'reveal' && !quiz.done) {
+    hear();
+    if (!quiz.revealed) {
+      quiz.revealed = true;
+      $('selfcheck').insertAdjacentHTML('beforeend', '<button class="btn" data-act="self" data-r="1">To‘g‘ri o‘qidim</button><button class="btn" data-act="self" data-r="0">Xato qildim</button>');
+    }
+    return;
+  }
+  if (act === 'self' && !quiz.done) { document.querySelectorAll('[data-act=self]').forEach(b => b.disabled = true); return settle(el.dataset.r === '1'); }
+  if (act === 'next' && quiz.done) { quiz.i++; return quiz.i < quiz.qs.length ? showQuestion() : showResult(); }
+}
+function showResult(){
+  const n = quiz.qs.length, r = quiz.right;
+  if (quiz.key) { best[quiz.key] = [r, n]; store.set('best', best); }
+  aux('Natija', quiz.sub);
+  let h = '<section class="card"><p class="score">' + r + ' / ' + n + '<small>' + (r === n ? 'Barakalla, xatosiz!' : 'Xatolar takrorlash ro‘yxatiga qo‘shildi.') + '</small></p>';
+  if (quiz.wrong.length) {
+    const seen = new Set();
+    h += '<h2 class="sec" style="margin-top:16px">Xato qilinganlar — bosib tinglang</h2><div class="row sxm">' +
+      quiz.wrong.filter(w => !seen.has(w.id) && seen.add(w.id)).map(w => '<span class="q" lang="ar" data-s="' + w.id + '">' + esc(w.t) + '</span>').join('') + '</div>';
+  }
+  h += '<div class="stack"><button class="btn pri" data-href="' + quiz.again + '">Yana bir marta</button>' +
+       '<button class="btn" data-href="' + quiz.back + '">← Orqaga</button></div></section>';
+  quiz = null;
+  $('main').innerHTML = h;
+  prepRows($('main'));
+}
+function renderDrill(g){
+  quiz = null;
+  const d = DRILLS[g];
+  aux('O‘xshash harflar', d.L.map(l => l.nm).join(' · '));
+  let h = '<section class="card"><h2 class="sec">Farqi nimada</h2><ul class="tips">' + d.tip.map(t => '<li>' + t + '</li>').join('') + '</ul>' +
+    '<p class="hint">Bu faqat yo‘l-yo‘riq. Tovush to‘g‘ri chiqayotganini ustoz eshitib tasdiqlashi kerak.</p></section>' +
+    videoCard(d.L.flatMap(l => l.v || [])) +
+    '<section class="card"><h2 class="sec">Tinglab solishtiring</h2><p class="hint">Bir qatordagi harflarni ketma-ket bosib, farqini eshiting.</p>';
+  for (const f of d.fs) {
+    h += '<div class="frow" aria-label="' + FORM_NAMES[f] + '">' + d.L.map(l => '<span class="q col" lang="ar" data-s="' + l.f[f].id + '">' + l.f[f].t +
+         '<span class="lname" lang="uz">' + l.nm + '</span></span>').join('') + '</div>';
+  }
+  if (d.P.length) {
+    h += '<h2 class="sec" style="margin-top:14px">Kitobdagi juft so‘zlar</h2><div class="row sxm">' +
+         d.P.map(p => '<span class="q" lang="ar" data-s="' + p.id + '">' + p.t + '</span>').join('') + '</div>';
+  }
+  h += '</section><section class="card"><h2 class="sec">Sinov</h2><p class="hint">Tovush eshitiladi — qaysi harf ekanini toping.' + (best['G' + g] ? ' Oxirgi natija: ' + best['G' + g][0] + '/' + best['G' + g][1] + '.' : '') + '</p>' +
+       '<div class="stack"><button class="btn pri" data-act="drillquiz" data-g="' + g + '">Sinovni boshlash</button>' +
+       '<button class="btn" data-href="d-' + cur + '">← Darsga qaytish</button></div></section>';
+  $('main').innerHTML = h;
+  prepRows($('main'));
+}
+
+// ---- sources ----
+function renderSources(){
+  quiz = null;
+  aux('Manbalar', 'Nima qayerdan olingan');
+  const a = (url, text) => '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>';
+  const yt = id => 'https://www.youtube.com/playlist?list=' + id;
+  $('main').innerHTML = '<section class="card src">' +
+    '<h3>Kitob</h3><ul>' +
+      '<li>«Muallimi soniy» — muallifi Ahmad Hodiy Maqsudiy (1868–1941).</li>' +
+      '<li>Darslar matni, o‘zbekcha izohlar, har bir harf va so‘zning tovushi hamda «Butun darsni tinglash» yozuvlari: ' + a('https://islom.uz/kitob/1', 'islom.uz dagi elektron nashr') + '. Tovushlarni qori Jahongir Ne’matov o‘qigan.</li>' +
+    '</ul>' +
+    '<h3>Video darslar</h3><ul>' +
+      '<li>' + a('https://www.youtube.com/@jahongirmuqriy', 'Jahongir qori Ne’matov YouTube kanali') + ':</li>' +
+      '<li>«Алиф-Йо» kursi — ' + a(yt('PLaA2NtvddwhGXrTbRNODXs3UMxajtr6ro'), 'harf va qoidalar bo‘yicha darslar') + ';</li>' +
+      '<li>«Harflar» — ' + a(yt('PLaA2NtvddwhEUnQpBFwNh3bzHy_VLcoQP'), 'har harfni 10 marta takrorlash') + ';</li>' +
+      '<li>«Qur’on o‘qishni o‘rganamiz» — ' + a(yt('PLaA2NtvddwhFgDSOIg9EGKaILGN3pHfTR'), 'suralarni o‘qish darslari') + ';</li>' +
+      '<li>«10X» — ' + a(yt('PLaA2NtvddwhFVG-SQQqtgowmSp3QgOIKJ'), 'suralarni 10 marta takrorlash') + ';</li>' +
+      '<li>«Tajvid darsi» — ' + a(yt('PLaA2NtvddwhEDRtEH4okmpGj6Z4iv0GrI'), 'tajvid qoidalari') + '.</li>' +
+    '</ul>' +
+    '<h3>Qur’on matni va qiroati</h3><ul>' +
+      '<li>Suralar va oyat misollari Madina mus’hafining (Qirol Fahd Qur’on bosmaxonasi) sahifa shriftlarida, bosma mus’hafdagi ko‘rinishida chiqadi. Shrift va so‘z belgilari: ' + a('https://quran.com/', 'quran.com') + '. Suralardagi belgilar islom.uz nashridagi bilan bir xil ekani tekshirilgan.</li>' +
+      '<li>Shrift yuklanmaguncha (yoki internet uzilganda) o‘rnida oddiy usmoniy matn turadi: ' + a('https://alquran.cloud/', 'alquran.cloud') + '.</li>' +
+      '<li>Oyat misollarining qiroati: Mahmud Xalil al-Husariy (ta’limiy qiroat), fayllar ' + a('https://everyayah.com/', 'everyayah.com') + ' dan.</li>' +
+    '</ul>' +
+    '<h3>Shriftlar</h3><ul><li>Darslardagi arabcha matn: ' + a('https://fonts.google.com/specimen/Scheherazade+New', 'Scheherazade New') + ' — harflari alohida-alohida aniq ko‘rinadigan o‘quv shrifti. Zaxira usmoniy matn: ' + a('https://fonts.google.com/specimen/Amiri+Quran', 'Amiri Quran') + '.</li></ul>' +
+    '<h3>Kitobda yo‘q, shu sahifada qo‘shilganlar</h3><ul>' +
+      '<li>«Qur’onda ko‘ring» bo‘limidagi oyat misollari — dasturiy yo‘l bilan tanlangan.</li>' +
+      '<li>Sinovlar, «Xatolarni takrorlash» va «O‘xshash harflar» mashqlari.</li>' +
+      '<li>«O‘xshash harflar»dagi talaffuz yo‘l-yo‘riqlari. Ular umumiy tajvid ta’riflariga tayangan yordamchi matn; talaffuzda hujjat — ustoz va qorining o‘zi.</li>' +
+      '<li>Darsni qadamlarga bo‘lish.</li>' +
+    '</ul>' +
+    '<h3>Kitob matniga kiritilgan o‘zgarishlar</h3><ul>' +
+      '<li>3–18-darslardagi so‘zlar elektron nashrda oxirgi harfidan boshlab saqlangan; bu yerda o‘qish tartibida yozilgan. So‘zlarning o‘zi o‘zgarmagan.</li>' +
+      '<li>Suralarda oyat oxiri belgilari har oyatning o‘z oxirida turadi (nashrda ba’zilari keyingi oyatga surilib qolgan).</li>' +
+      '<li>18-darsda nashrda bosilmaydigan bo‘lib qolgan bitta bo‘lak (ثِ) tovushi bilan tiklangan.</li>' +
+      '<li>46–47-darslardagi kichik belgilar nashrdagi joylashuv bo‘yicha qo‘yilgan; madda va kichik alif o‘z harfiga yozilgan.</li>' +
+    '</ul>' +
+    '<p>Tovush va videolar o‘z manbasining serveridan to‘g‘ridan-to‘g‘ri ijro etiladi, bu sahifada ularning nusxasi saqlanmaydi.</p>' +
+    '<div class="stack"><button class="btn" data-href="d-' + cur + '">← Darsga qaytish</button></div></section>';
+}
+
+// ---- events ----
+$('main').addEventListener('click', e => {
+  const vd = e.target.closest('.vid,.poster');
+  if (vd) { if (CAN_EMBED) { e.preventDefault(); playVideo(vd); } else stopAll(); return; }
+  const link = e.target.closest('[data-href]');
+  if (link) return nav(link.dataset.href);
+  const act = e.target.closest('[data-act]');
+  if (act) return quizAct(act.dataset.act, act);
+  const q = e.target.closest('.q');
+  if (q) { if (activeEl === q && !player.paused) return stopAll(); return playItem(q, false); }
+  const p = e.target.closest('.play');
+  if (p) { if (activeEl === p && !player.paused) return stopAll(); queue = null; syncSeq(); return play(AYAH + p.dataset.a + '.mp3', p); }
+  if (e.target.id === 'seq') {
+    if (queue) return stopAll();
+    const items = [...document.querySelectorAll('#body .q')];
+    if (!items.length) return;
+    queue = items.slice(1); syncSeq(); playItem(items[0], true);
+  }
+});
+$('main').addEventListener('play', e => { if (e.target.tagName === 'AUDIO') { stopAll(); pauseVideos(); } }, true);
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('doneBtn').onclick = () => {
+  if (done.has(cur)) { done.delete(cur); store.set('done', [...done]); syncDone(); return; }
+  if (cur) done.add(cur);
+  store.set('done', [...done]);
+  if (cur < LESSONS.length - 1) go(cur + 1); else syncDone();
+};
+$('menuBtn').onclick = () => { stopAll(); renderList(); $('sheet').classList.add('open'); const c = document.querySelector('#list .cur'); if (c) c.scrollIntoView({block: 'center'}); };
+$('closeSheet').onclick = () => $('sheet').classList.remove('open');
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-go],[data-href]'); if (!b) return;
+  $('sheet').classList.remove('open');
+  if (b.dataset.href) nav(b.dataset.href); else go(+b.dataset.go);
+});
+function setScale(v){ scale = Math.max(.7, Math.min(1.6, Math.round(v * 10) / 10)); document.documentElement.style.setProperty('--k', scale); store.set('fs', scale); prepRows($('main')); }
+$('fsUp').onclick = () => setScale(scale + .1);
+$('fsDown').onclick = () => setScale(scale - .1);
+function syncScript(){ $('scr').textContent = script === 'lat' ? 'Кир' : 'Lot'; }
+$('scr').onclick = () => {
+  script = script === 'lat' ? 'cyr' : 'lat'; store.set('script', script); syncScript();
+  document.documentElement.lang = script === 'lat' ? 'uz-Latn' : 'uz-Cyrl';
+  localize(document.body); setTitle(pageTitle);      // the whole page switches in place; nothing is reset
+};
+window.addEventListener('hashchange', () => { if (location.hash === handled) { handled = null; return; } handled = null; route(); });
+let handled = null;
+function nav(h){ if (location.hash !== '#' + h) { handled = '#' + h; location.hash = h; } route(); }
+function route(){
+  const m = /^#([dsm])-(\d+)$/.exec(location.hash);
+  if (m && m[1] === 's' && canQuiz(+m[2])) return quizStart(+m[2]);
+  if (m && m[1] === 'm' && DRILLS[+m[2]]) return renderDrill(+m[2]);
+  if (location.hash === '#t') return reviewStart();
+  if (location.hash === '#manbalar') return renderSources();
+  render(m && m[1] === 'd' ? +m[2] : store.get('last', 1));
+}
+document.documentElement.lang = script === 'lat' ? 'uz-Latn' : 'uz-Cyrl';
+setScale(scale); syncScript(); route(); localize(document.body);
+</script>
+</body>
+</html>

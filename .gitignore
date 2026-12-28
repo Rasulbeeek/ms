@@ -1,0 +1,7 @@
+data/
+*.refs.txt
+*.ids.txt
+*.pages.txt
+*.videos.txt
+*.sources.txt
+__pycache__/
