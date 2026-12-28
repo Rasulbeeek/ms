@@ -12,8 +12,8 @@ for l in L:
     for x in l.get('x',[]):
         n+=1; key=f"{x['s']}:{x['a']}"; text=' '.join(w[1] for w in x['w'])
         if bare(text)!=bare(Q[key]): bad+=1; print('EX MISMATCH',l['id'],key,text,'|',Q[key])
-        want=[w[1] for w in QCF[key] if w[0]=='word']; end=[w[1] for w in QCF[key] if w[0]=='end']
-        if [w[0] for w in x['w']]!=want or [x['e'][0]]!=end or any(w[3]!=q[2] for w,q in zip(x['w'],QCF[key])): bad+=1; print('GLYPH MISMATCH',l['id'],key)
+        want=[w[4] for w in QCF[key] if w[0]=='word']; end=[w[4] for w in QCF[key] if w[0]=='end']
+        if [w[0] for w in x['w']]!=want or [x['e'][0]]!=end or any(w[3]!=q[5] for w,q in zip(x['w'],QCF[key])): bad+=1; print('GLYPH MISMATCH',l['id'],key)
         if l['ar']:
             for w in x['w']:
                 has=l['ar'] in re.sub(r'[^\u0621-\u064A\u0671]','',w[1]).translate(str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ؤ":"و","ئ":"ي","ى":"ي"}))
@@ -27,7 +27,7 @@ for pid,sn in SUR.items():
     nums=[int(m.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩','0123456789'))) for m in re.findall(r'\u06DD([٠-٩]+)',' '.join(ay))]
     exp=5 if sn==2 else sum(1 for k in Q if k.startswith(f'{sn}:'))
     if nums!=list(range(1,exp+1)): print('AYAH NUMBERING',pid,sn,nums)
-    glyphs=' '.join(g for _,g,_ in runs).split(); want=[c for i in range(1,exp+1) for w in QCF[f'{sn}:{i}'] for c in w[1].split()]
+    glyphs=' '.join(g for _,g,_ in runs).split(); want=[c for i in range(1,exp+1) for w in QCF[f'{sn}:{i}'] for c in w[4].split()]
     if glyphs!=want: bad+=1; print('SURAH GLYPH ORDER',sn)
     for i,a in enumerate(ay,1):
         n+=1; a=re.sub(r'\s*\u06DD[٠-٩]+\s*','',a)

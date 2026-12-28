@@ -173,8 +173,12 @@ if REFS_ONLY:
     sys.exit(0)
 
 # ---------- Madinah mushaf glyphs ----------
-# Each word of the printed Madinah mushaf is one glyph in a per-page font (the same fonts islom.uz uses for its surah pages).
+# Each word of the printed Madinah mushaf is one glyph in a per-page font. A word record is
+# [kind, v1 glyph, v1 page, Unicode text, v2 glyph, v2 page]: the page shows the v2 glyphs (the current print);
+# the v1 glyphs are the ones islom.uz uses for its surah pages and are kept only to cross-check the wording against it.
 QCF = json.load(open(qcf_path, encoding="utf-8"))
+G, P = 4, 5
+assert all(len(w) == 6 and w[G].strip() and w[P] for v in QCF.values() for w in v), "qcf.json lacks v2 glyphs: run fetch_qcf.py again"
 
 
 def esc_attr(t):
@@ -184,7 +188,8 @@ def esc_attr(t):
 def qcf_runs(key):
     """[(page, 'glyph glyph ...')] for one ayah, in reading order, end-of-ayah sign included."""
     runs = []
-    for kind, code, page, _ in QCF[key]:
+    for w in QCF[key]:
+        code, page = w[G], w[P]
         if runs and runs[-1][0] == page:
             runs[-1][1].append(code)
         else:
@@ -206,7 +211,7 @@ def qcf_words(key, tokens, flags):
     for (t, f), w in zip(groups, words):   # same word in both texts (alif spellings aside)
         a, b = (re.sub("[ءاـ]", "", base(x)) for x in (t, w[3]))
         assert a == b, (key, t, w[3])
-    return [[w[1], t, int(bool(f)), w[2]] for (t, f), w in zip(groups, words)], [end[0][1], end[0][2]]
+    return [[w[G], t, int(bool(f)), w[P]] for (t, f), w in zip(groups, words)], [end[0][G], end[0][P]]
 
 
 # ---------- lesson HTML clean-up ----------
@@ -239,10 +244,10 @@ def surah_html(page):
         if abs(got - glyphs) > 1:
             print(f"  ! surah {sn}: span {sp['id']} glyphs={glyphs} matched={got}", file=sys.stderr)
         parts.append(f'<span class="q ay" data-s="{int(sp["id"])}">{" ".join(texts)}</span>')
-    # the source page shows exactly these glyphs (it only orders the ayah-end signs differently): same mushaf, same coding
+    # the source page shows exactly these glyphs (it only orders the ayah-end signs differently): same words, word for word (v1 coding)
     src_glyphs = sorted(re.sub(r"\s", "", "".join(sp.get_text() for sp in spans)))
     assert src_glyphs == sorted(used_glyphs), (sn, len(src_glyphs), len(used_glyphs))
-    bsm = " ".join(w[1] for w in QCF["1:1"] if w[0] == "word")
+    bsm = " ".join(w[G] for w in QCF["1:1"] if w[0] == "word")
     head = "" if sn == 1 else f'<div class="bsm"><span class="qg" data-p="1" data-g="{esc_attr(bsm)}">{BASMALA}</span></div>'
     return f'{head}<div class="ayat">{" ".join(parts)}</div>', ayah - 1
 

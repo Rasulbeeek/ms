@@ -94,7 +94,8 @@ audio{width:100%;height:40px;margin-bottom:4px}
 .ex .ar .hl{color:var(--gold);background:var(--gold-bg);border-radius:8px;padding:2px 3px;
   -webkit-box-decoration-break:clone;box-decoration-break:clone}
 /* Madinah mushaf page fonts: one glyph per word, exactly as printed */
-.qcf{font-weight:400;font-style:normal;font-synthesis:none;font-feature-settings:normal;letter-spacing:0}
+.qcf{font-weight:400;font-style:normal;font-synthesis:none;font-feature-settings:normal;letter-spacing:0;
+  -webkit-text-stroke:.014em currentColor} /* the outlines are finer than the printed ink; this brings the weight up to the print without changing a shape */
 .ex .ar .qcf,.q.ay .qcf,.bsm .qcf{font-size:1.12em;line-height:inherit}
 .ex .meta{display:flex;align-items:center;gap:10px;margin-top:6px}
 .ex .ref{flex:1;font-size:13.5px;color:var(--mute)}
@@ -359,7 +360,7 @@ function syncSeq(){
 
 // ---- Madinah mushaf glyphs ----
 // The ayahs first appear in ordinary Unicode text; once the mushaf font of their page arrives they switch to the printed mushaf's own glyphs.
-const QCF_URL = 'https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p';
+const QCF_URL = 'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p';
 const qcfLoads = {};
 function qcfFont(p){
   if (!qcfLoads[p]) {
@@ -713,7 +714,7 @@ function renderSources(){
       '<li>«Tajvid darsi» — ' + a(yt('PLaA2NtvddwhEDRtEH4okmpGj6Z4iv0GrI'), 'tajvid qoidalari') + '.</li>' +
     '</ul>' +
     '<h3>Qur’on matni va qiroati</h3><ul>' +
-      '<li>Suralar va oyat misollari Madina mus’hafining (Qirol Fahd Qur’on bosmaxonasi) sahifa shriftlarida, bosma mus’hafdagi ko‘rinishida chiqadi. Shrift va so‘z belgilari: ' + a('https://quran.com/', 'quran.com') + '. Suralardagi belgilar islom.uz nashridagi bilan bir xil ekani tekshirilgan.</li>' +
+      '<li>Suralar va oyat misollari Madina mus’hafining (Qirol Fahd Qur’on bosmaxonasi) sahifa shriftlarida, bosma mus’hafning hozirgi nashridagi ko‘rinishida chiqadi. Shrift va so‘z belgilari: ' + a('https://quran.com/', 'quran.com') + '. Suralardagi so‘zlar islom.uz nashridagi bilan so‘zma-so‘z bir xil ekani tekshirilgan.</li>' +
       '<li>Shrift yuklanmaguncha (yoki internet uzilganda) o‘rnida oddiy usmoniy matn turadi: ' + a('https://alquran.cloud/', 'alquran.cloud') + '.</li>' +
       '<li>Oyat misollarining qiroati: Mahmud Xalil al-Husariy (ta’limiy qiroat), fayllar ' + a('https://everyayah.com/', 'everyayah.com') + ' dan.</li>' +
     '</ul>' +
