@@ -436,7 +436,6 @@ function render(id){
   m.innerHTML = h;
   prepRows(m);
   applyMushaf(m);
-  localize(document.body);
   $('ttl').textContent = tr(L.t);
   $('sub').textContent = cur ? cur + ' / ' + (LESSONS.length - 1) + '-dars' : 'Muallimi soniy';
   setTitle(L.t);
@@ -445,6 +444,7 @@ function render(id){
   syncDone(); syncSeq();
   store.set('last', cur);
   window.scrollTo(0, 0);
+  localize(document.body);   // header, buttons and lesson are all in the chosen script before the function returns
 }
 function syncDone(){
   const d = done.has(cur);
