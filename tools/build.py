@@ -238,8 +238,9 @@ def surah_html(page):
             toks = AY[(sn, ayah)] if not (sn == 1 and ayah == 1) else BASMALA.split()
             got += len(toks) + 1  # the page fonts draw pause marks and the ayah end as glyphs of their own
             fallback = " ".join(toks) + "\u00A0\u06DD" + str(ayah).translate(AR_DIGITS)
-            for n_run, (pg, run) in enumerate(qcf_runs(f"{sn}:{ayah}")):
-                texts.append(f'<span class="qg" data-p="{pg}" data-g="{esc_attr(run)}">{fallback if n_run == 0 else ""}</span>')
+            runs = [f'<span class="qg" data-p="{pg}" data-g="{esc_attr(run)}">{fallback if n_run == 0 else ""}</span>'
+                    for n_run, (pg, run) in enumerate(qcf_runs(f"{sn}:{ayah}"))]
+            texts.append(f'<span class="av" data-a="{ayah}">{" ".join(runs)}</span>')   # one ayah: marked while a reciter reads it
             used_glyphs.extend(c for w in QCF[f"{sn}:{ayah}"] for c in w[1] if not c.isspace())
             ayah += 1
         if abs(got - glyphs) > 1:
@@ -444,6 +445,13 @@ for page in book["pages"]:
         ar = LETTERS.get(pid, "")
     label, ex = examples_for(pid)
     item = {"id": pid, "t": page["title"].strip(), "h": html, "ar": ar}
+    if pid in SURAH_OF:
+        # whole-surah listening: surah, number of ayahs shown, and each ayah's [start, end] ms in the one-file reciter's recording
+        # (index 0 is the basmala read before the surah; Fatiha has none apart from its first ayah)
+        sn = SURAH_OF[pid]
+        item["sa"] = {"s": sn, "n": n, "t": [TIMINGS.get(f"{sn:03d}{a:03d}") for a in range(n + 1)]}
+        assert all(item["sa"]["t"][1:]) and (sn == 1) == (item["sa"]["t"][0] is None), ("timings", sn)
+        assert all(x[1] <= y[0] for x, y in zip([t for t in item["sa"]["t"] if t], [t for t in item["sa"]["t"] if t][1:])), ("timings out of order", sn)
     if page.get("audio"):
         item["au"] = page["audio"]
     if ex:

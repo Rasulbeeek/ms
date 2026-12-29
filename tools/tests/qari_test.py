@@ -52,8 +52,58 @@ async def main():
                     except Exception as e: fails.append((n, i, str(e)[:90]))
             counts[k] = n_played
             ok(f'{k}: every example ayah plays from the right file and stops at its end ({n_played} played)', not fails and n_played > 0, fails[:6])
+        # ---- whole surahs (lessons 56-81) ----
+        SURAH_OF = {56: 1, 57: 2, **{58 + i: 91 + i for i in range(24)}}
+        await pg.evaluate("window.__log=[]; (function(){const o=play; play=function(src,el,part){window.__log.push({src:player.src&&0||src,part:part||null,mark:(document.querySelector('.now')||{}).className||'',a:(document.querySelector('.av.now')||{dataset:{}}).dataset.a||(document.querySelector('.bsm.now')?'0':null)}); return o(src,el,part)}})()")
+        for k in ('husary', 'afasy', 'turki'):
+            fails = []; n_s = 0
+            for n in (sorted(SURAH_OF) if ALL else [56, 57, 79]):
+                sn = SURAH_OF[n]
+                await pg.evaluate(f"render({n}); player.defaultPlaybackRate={RATE if ALL else 2}; window.__log.length=0; window.__marks=[]")
+                await pg.locator(f'.qb[data-qari="{k}"]').tap()
+                sa = await pg.evaluate("LESSONS[cur].sa"); btn = pg.locator('#sur')
+                shown = await pg.evaluate("[...document.querySelectorAll('#body .av')].map(e=>+e.dataset.a)")
+                if shown != list(range(1, sa['n'] + 1)): fails.append((n, 'ayah spans', shown)); continue
+                await pg.evaluate("window.__mt=setInterval(()=>{const e=document.querySelector('.av.now'),b=document.querySelector('.bsm.now');const a=e?+e.dataset.a:(b?0:null);const m=window.__marks;if(a!==null&&m[m.length-1]!==a)m.push(a)},10)")
+                await btn.tap()
+                try:
+                    await pg.wait_for_function("sur && started && !player.paused", timeout=25000)
+                    pressed = await btn.get_attribute('aria-pressed')
+                    await pg.wait_for_function("!sur && player.paused", timeout=240000)
+                except Exception as e:
+                    fails.append((n, str(e)[:80])); continue
+                finally:
+                    await pg.evaluate("clearInterval(window.__mt)")
+                log = await pg.evaluate("window.__log"); marks = await pg.evaluate("window.__marks"); last = await pg.evaluate("player.currentTime*1000")
+                want_marks = ([] if sn == 1 else [0]) + list(range(1, sa['n'] + 1))
+                bad = []
+                if pressed != 'true' or await btn.get_attribute('aria-pressed') != 'false': bad.append('button state')
+                if marks != want_marks: bad.append(f'marks {marks}')
+                if await pg.evaluate("!!document.querySelector('.now')"): bad.append('mark left behind')
+                if k == 'turki':
+                    t = sa['t']; first = t[0] or t[1]
+                    if len(log) != 1 or f'badr-turki/r1/{sn:03d}.mp3' not in log[0]['src'] or log[0]['part'] != [first[0], t[sa['n']][1] + 80]: bad.append(f'file/part {log}')
+                    if not (t[sa['n']][1] <= last <= t[sa['n']][1] + 260 * max(RATE, 2)): bad.append(f'stopped at {last:.0f}, surah part ends {t[sa["n"]][1]}')
+                else:
+                    want = ([] if sn == 1 else ['001001']) + [f'{sn:03d}{a:03d}' for a in range(1, sa['n'] + 1)]
+                    got = [x['src'].rsplit('/', 1)[1][:-4] for x in log]
+                    if got != want or any(HOST[k] not in x['src'] or x['part'] for x in log): bad.append(f'files {got}')
+                if bad: fails.append((n, bad))
+                n_s += 1
+            counts['surah_' + k] = n_s
+            ok(f'{k}: surah is read from start to end, ayah by ayah, each ayah marked in turn ({n_s} surahs)', not fails and n_s > 0, fails[:5])
+        await pg.evaluate("render(79); player.defaultPlaybackRate=1")
+        await pg.locator('.qb[data-qari="husary"]').tap(); await pg.locator('#sur').tap(); await pg.wait_for_function("sur && started && !player.paused")
+        await pg.locator('#sur').tap(); await pg.wait_for_timeout(500)
+        ok('second tap stops the surah and clears the mark', await pg.evaluate("!sur && player.paused && !document.querySelector('.now') && document.getElementById('sur').textContent.includes('Surani tinglash')"))
+        await pg.locator('#sur').tap(); await pg.wait_for_function("sur && started && !player.paused"); await pg.locator('#body .q').first.tap()
+        await pg.wait_for_function("started && !player.paused && player.src.includes('/soniy/')"); await pg.wait_for_function("player.paused", timeout=30000); await pg.wait_for_timeout(600)
+        ok('tapping the text while the surah plays switches to the teacher sound and the surah does not resume', await pg.evaluate("!sur && player.paused && !document.querySelector('.now') && player.src.includes('/soniy/')"))
+        await pg.locator('#sur').tap(); await pg.wait_for_function("sur && started && !player.paused"); await pg.locator('#next').tap(); await pg.wait_for_timeout(500)
+        ok('leaving the lesson stops the surah', await pg.evaluate("!sur && player.paused"))
+        await pg.locator('.qb[data-qari="turki"]').tap()
         # choice is remembered, shown on every lesson, and survives a reload
-        await pg.goto(URL + '#d-9'); await pg.reload(); await pg.wait_for_selector('.qb')
+        await pg.goto(URL + '#d-9'); await pg.evaluate('render(9)'); await pg.reload(); await pg.wait_for_selector('.qb')
         ok('choice survives a reload and applies to other lessons', await pg.evaluate("qari==='turki' && document.querySelector('.qb[aria-checked=\"true\"]').dataset.qari==='turki'"))
         # tapping the playing ayah stops it; switching reciter while playing stops the sound
         await pg.locator('.play').first.tap(); await pg.wait_for_function("started && !player.paused"); await pg.locator('.play').first.tap(); await pg.wait_for_timeout(300)

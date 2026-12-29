@@ -30,7 +30,7 @@ async def main():
         ok(f"file mode: all {res['n']} video links present, with the note explaining in-page playback", not res['bad'] and res['n']==163, res['bad'])
         st={n: await pg.evaluate(f"(render({n}),{STEPS})") for n in (0,18,55,60,1)}
         ok('lesson steps: watch → listen and repeat → test yourself → see it in the Quran', st[18]==['1Ustozni tomosha qiling','2Tinglang va ortidan takrorlang','3O‘zingizni sinang','4Qur’onda ko‘ring'], st[18])
-        ok('steps renumber when a part is absent (kalimas, surahs, alphabet, intro)', st[55]==['1Ustozni tomosha qiling','2Tinglang va ortidan takrorlang'] and st[60]==st[55] and st[1]==['1Ustozni tomosha qiling','2Tinglang va ortidan takrorlang','3O‘zingizni sinang'] and st[0]==[], st)
+        ok('steps renumber when a part is absent (kalimas, surahs, alphabet, intro)', st[55]==['1Ustozni tomosha qiling','2Tinglang va ortidan takrorlang'] and st[60]==st[55]+['3Qori qiroatida tinglang'] and st[1]==['1Ustozni tomosha qiling','2Tinglang va ortidan takrorlang','3O‘zingizni sinang'] and st[0]==[], st)
         ok('video card is the first thing in a lesson', await pg.evaluate("(render(18), document.querySelector('#main > section').hasAttribute('data-videos'))"))
         await pg.evaluate("render(3)"); await pg.locator('.q[data-s="32"]').tap(); await pg.wait_for_function("player.currentTime>0", timeout=10000)
         async with pg.expect_popup() as pop: await pg.locator('a.vid').first.tap()
