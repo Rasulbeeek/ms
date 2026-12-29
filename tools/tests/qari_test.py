@@ -1,8 +1,9 @@
-"""Reciter choice for the ayah examples. Usage: python3 qari_test.py <url> [all]
-Default: a few lessons. With "all": every example ayah of every lesson, for each reciter (live, several minutes)."""
+"""Reciter choice for the ayah examples. Usage: python3 qari_test.py <url> [all [rate]]
+Default: a few lessons at normal speed. With "all": every example ayah of every lesson for the two added reciters
+(live; `rate` plays faster so the run fits in minutes, start and stop points are checked all the same)."""
 import asyncio, sys, os, json
 from playwright.async_api import async_playwright
-URL = sys.argv[1]; ALL = len(sys.argv) > 2 and sys.argv[2] == 'all'; R = []
+URL = sys.argv[1]; ALL = len(sys.argv) > 2 and sys.argv[2] == 'all'; RATE = float(sys.argv[3]) if len(sys.argv) > 3 else 1; R = []
 def ok(name, cond, info=''): R.append(bool(cond)); print(('PASS ' if cond else 'FAIL ') + name + (' — ' + str(info)[:300] if info and not cond else ''))
 HOST = {'husary': 'everyayah.com/data/Husary_Muallim_128kbps/', 'afasy': 'everyayah.com/data/Alafasy_128kbps/', 'turki': 'cdn.mp3quran.net/audio/badr-turki/r1/'}
 async def play_one(pg, i, k):
@@ -18,7 +19,7 @@ async def play_one(pg, i, k):
     if k == 'turki':
         if f'/{a[:3]}.mp3' not in src: bad.append('surah file ' + src)
         if not (t[0] - 60 <= first <= t[0] + 700): bad.append(f'started at {first:.0f}, ayah starts {t[0]}')
-        if not (t[1] <= last <= t[1] + 260): bad.append(f'stopped at {last:.0f}, ayah ends {t[1]}')
+        if not (t[1] <= last <= t[1] + 260 * max(RATE, 1)): bad.append(f'stopped at {last:.0f}, ayah ends {t[1]}')
     else:
         if not src.endswith(f'/{a}.mp3'): bad.append('ayah file ' + src)
         if abs(last - dur) > 400: bad.append(f'stopped at {last:.0f} of {dur:.0f}')
@@ -40,6 +41,7 @@ async def main():
             fails = []; n_played = 0
             for n in lessons:
                 await pg.goto(f'{URL}#d-{n}'); await pg.evaluate(f"render({n})")
+                await pg.evaluate(f"player.defaultPlaybackRate={RATE}")
                 cnt = await pg.locator('.play').count()
                 if not cnt: continue
                 await pg.locator(f'.qb[data-qari="{k}"]').tap()
