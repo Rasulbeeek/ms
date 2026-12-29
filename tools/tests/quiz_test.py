@@ -171,7 +171,7 @@ async def main():
         ok('small silent-letter marks (lessons 46-47) keep the source placement and stay on their word', mk==[[15,True,True],[6,True,True]], mk)
         await pg.evaluate("nav('d-5')"); await pg.locator('.foot [data-href="manbalar"]').tap(); await pg.wait_for_timeout(150)
         src=await pg.evaluate("({hash:location.hash, aux:document.body.classList.contains('aux'), h:[...document.querySelectorAll('.src h3')].map(e=>e.textContent), links:[...document.querySelectorAll('.src a')].map(a=>a.href), ok:[...document.querySelectorAll('.src a')].every(a=>a.target==='_blank'&&/noopener/.test(a.rel)&&a.href.startsWith('https://')), author:document.querySelector('.src').textContent.includes('Ahmad Hodiy Maqsudiy')})")
-        ok('sources page opens from the lesson footer: 6 sections, author named, 12 outside links', src['hash']=='#manbalar' and src['aux'] and len(src['h'])==6 and len(src['links'])==12 and src['ok'] and src['author'], src)
+        ok('sources page opens from the lesson footer: 6 sections, author named, 13 outside links', src['hash']=='#manbalar' and src['aux'] and len(src['h'])==6 and len(src['links'])==13 and src['ok'] and src['author'], src)
         open(OUT+'.sources.txt','w').write('\n'.join(src['links']))
         await pg.locator('.src [data-href="d-5"]').tap(); await pg.wait_for_timeout(100)
         await pg.locator('#menuBtn').tap(); await pg.locator('#list [data-href="manbalar"]').tap(); await pg.wait_for_timeout(100)

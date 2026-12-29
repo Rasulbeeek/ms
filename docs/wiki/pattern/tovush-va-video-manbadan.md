@@ -15,6 +15,11 @@ Har bir harf/so‘z tovushi `new.islom.uz/mp3/soniy/<id>.aac`, dars yozuvi `…/
 `everyayah.com`, video `youtube-nocookie.com/embed/<id>` dan to‘g‘ridan-to‘g‘ri olinadi. Repoda va sahifada
 ularning nusxasi yo‘q. Sahifa GitHub Pages'da turadi.
 
+> Yangilandi 2026-12-29: oyat misollariga qori tanlovi qo‘shildi. Oyatma-oyat fayli yo‘q qori (Badr at-Turkiy) uchun
+> butun sura fayli manbadan olinadi va oyatning boshlanish/tugash vaqti orasidagi bo‘lagi chalinadi; vaqtlar
+> (`tools/ayah_timings.json`) yig‘ishda sahifaga joylanadi. Tugashni `timeupdate` emas, 25 ms taymer kuzatadi —
+> `timeupdate` sekundiga bir necha marta keladi va keyingi oyat boshi eshitilib qolardi.
+
 ## O‘RNIGA EMAS
 
 - **Tovushlarni sahifaga ko‘mib qo‘yish** — 1 700 ga yaqin yozuv birovning ishi; ularni ko‘chirib tarqatish

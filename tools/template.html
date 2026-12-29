@@ -101,6 +101,10 @@ audio{width:100%;height:40px;margin-bottom:4px}
 .ex .ref{flex:1;font-size:13.5px;color:var(--mute)}
 .play{width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-size:15px;flex:none}
 .play.on{background:var(--gold);color:#201400}
+.qari{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.qari span{font-size:13.5px;color:var(--mute)}
+.qb{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:14.5px}
+.qb[aria-checked="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
 
 /* bottom nav */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -204,7 +208,12 @@ const VIDEO_KIND = {dars: 'Video dars', '10x': '10 marta takror', sura: 'Surani 
 // YouTube refuses to play inside a page opened straight from a file, so there the video opens on YouTube instead
 const CAN_EMBED = /^https?:$/.test(location.protocol);
 const SND = 'https://new.islom.uz/mp3/soniy/';
-const AYAH = 'https://everyayah.com/data/Husary_Muallim_128kbps/';
+// Reciters for the ayah examples. `ayah`: one file per ayah. `surah`: one file per surah, played between the ayah's two timestamps.
+const QARI = [
+  {k: 'husary', n: 'Husariy', ayah: 'https://everyayah.com/data/Husary_Muallim_128kbps/'},
+  {k: 'afasy', n: 'Afasiy', ayah: 'https://everyayah.com/data/Alafasy_128kbps/'},
+  {k: 'turki', n: 'Badr at-Turkiy', surah: 'https://cdn.mp3quran.net/audio/badr-turki/r1/'}
+];
 const GROUPS = [['Kirish',0,0],['Alifbo va harflar',1,29],['Madli harflar',30,34],['Tashdid va tanvin',35,43],
                 ['Qoidalar',44,55],['Suralar',56,81]];
 const $ = id => document.getElementById(id);
@@ -216,6 +225,7 @@ const store = {
 };
 let done = new Set(store.get('done', []));
 let script = store.get('script', 'lat');
+let qari = store.get('qari', 'husary'); if (!QARI.some(q => q.k === qari)) qari = 'husary';
 let scale = store.get('fs', 1);
 let cur = 0;
 
@@ -240,7 +250,7 @@ function lat(s){
 }
 // ---- Uzbek Latin -> Cyrillic ----
 // Names of sites and fonts stay as they are written.
-const KEEP_RE = /(YouTube|Scheherazade New|Amiri Quran|Amiri|https?|think|this|\b\d+[Xx]\b|[\w-]+\.(?:uz|com|cloud)\b)/;
+const KEEP_RE = /(YouTube|Scheherazade New|Amiri Quran|Amiri|https?|think|this|\b\d+[Xx]\b|[\w-]+\.(?:uz|com|cloud|net)\b)/;
 const CMAP = {a:'а',b:'б',d:'д',f:'ф',g:'г',h:'ҳ',i:'и',j:'ж',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',q:'қ',r:'р',s:'с',t:'т',u:'у',v:'в',x:'х',y:'й',z:'з',
   sh:'ш',ch:'ч',yo:'ё',yu:'ю',ya:'я',ye:'е'};
 const APOS = "‘ʻ'`’ʼ";
@@ -310,17 +320,25 @@ new MutationObserver(recs => {
 const player = new Audio();
 player.preload = 'auto';
 let activeEl = null, queue = null, toastT = 0, waitT = 0;
+let clip = null, clipT = 0, started = false;   // clip: [start, end] in ms when only a part of the file is to be heard
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500); }
 function clearActive(){ if (activeEl) activeEl.classList.remove('on'); activeEl = null; }
-function stopAll(){ queue = null; clearTimeout(waitT); player.pause(); clearActive(); syncSeq(); }
-function play(src, el){
+function endClip(){ clip = null; clearInterval(clipT); }
+function stopAll(){ queue = null; clearTimeout(waitT); endClip(); player.pause(); clearActive(); syncSeq(); }
+function play(src, el, part){
   const pa = document.querySelector('#main audio'); if (pa) pa.pause();
   pauseVideos();
   clearActive(); activeEl = el; el.classList.add('on'); el.classList.remove('err');
-  player.src = src;
+  endClip(); started = false;
+  if (part) {
+    clip = part;
+    player.src = src + '#t=' + part[0] / 1000;
+    // the timer, not the timeupdate event, ends the part: that event comes only a few times a second and the next ayah would be heard
+    clipT = setInterval(() => { if (clip && started && player.currentTime * 1000 >= clip[1]) { player.pause(); finished(); } }, 25);
+  } else player.src = src;
   clearTimeout(waitT);
   // a load that never starts would otherwise leave the item highlighted for good
-  waitT = setTimeout(() => { if (activeEl === el && player.currentTime === 0) { player.pause(); fail(el); } }, 12000);
+  waitT = setTimeout(() => { if (activeEl === el && !started) { player.pause(); fail(el); } }, 12000);
   player.play().catch(err => {
     if (err && err.name === 'AbortError') return;
     if (activeEl !== el) return;
@@ -331,18 +349,20 @@ function play(src, el){
   });
 }
 function fail(el){
-  clearTimeout(waitT);
+  clearTimeout(waitT); endClip();
   if (activeEl === el) activeEl = null;
   if (el) { el.classList.remove('on'); el.classList.add('err'); }
   toast('Tovush yuklanmadi. Internet aloqasini tekshiring.');
   queue = null; syncSeq();
 }
 // some browsers report a decode error at the very end of a clip that has already been heard: that is an ending, not a failure
-player.addEventListener('error', () => { if (!activeEl) return; if (player.currentTime > 0.3) finished(); else fail(activeEl); });
-player.addEventListener('playing', () => clearTimeout(waitT));
+player.addEventListener('error', () => { if (!activeEl) return; if (started && player.currentTime > (clip ? clip[0] / 1000 : 0) + 0.3) finished(); else fail(activeEl); });
+// a browser that ignores the #t= start in the address is moved to the start here, before any sound
+player.addEventListener('loadedmetadata', () => { if (clip && Math.abs(player.currentTime * 1000 - clip[0]) > 150) player.currentTime = clip[0] / 1000; });
+player.addEventListener('playing', () => { started = true; clearTimeout(waitT); });
 player.addEventListener('ended', finished);
 function finished(){
-  clearTimeout(waitT);
+  clearTimeout(waitT); endClip();
   clearActive();
   if (queue && queue.length) { const el = queue.shift(); setTimeout(() => { if (queue) playItem(el, true); }, 450); }
   else { queue = null; syncSeq(); }
@@ -351,6 +371,12 @@ function playItem(el, fromQueue){
   if (!fromQueue) { queue = null; syncSeq(); }
   if (fromQueue) el.scrollIntoView({block: 'center', behavior: 'smooth'});
   play(SND + el.dataset.s + '.aac', el);
+}
+function playAyah(p){
+  const q = QARI.find(x => x.k === qari) || QARI[0];
+  if (q.ayah) return play(q.ayah + p.dataset.a + '.mp3', p);
+  const t = p.dataset.t.split(',').map(Number);
+  play(q.surah + p.dataset.a.slice(0, 3) + '.mp3', p, [t[0], t[1] + 80]);   // a breath of the pause after the last word, well short of the next ayah
 }
 function syncSeq(){
   const b = $('seq'); if (!b) return;
@@ -422,12 +448,14 @@ function render(id){
          '<div class="stack" style="margin-top:0"><button class="btn pri" data-href="s-' + cur + '">✎ Sinov' + bestLabel('L' + cur) + '</button></div></section>';
   }
   if (L.x) {
-    h += '<section class="card">' + step('Qur’onda ko‘ring') + '<p class="hint">' + L.xl + '. Ajratilgan so‘zlarga e’tibor bering.</p>';
+    h += '<section class="card">' + step('Qur’onda ko‘ring') + '<p class="hint">' + L.xl + '. Ajratilgan so‘zlarga e’tibor bering.</p>' +
+      '<div class="qari" role="radiogroup" aria-label="Qori"><span>Qori:</span>' + QARI.map(q => '<button class="qb" role="radio" data-qari="' + q.k +
+      '" aria-checked="' + (q.k === qari) + '">' + q.n + '</button>').join('') + '</div>';
     for (const x of L.x) {
       const words = x.w.map(w => '<span class="qg' + (w[2] ? ' hl' : '') + '" data-p="' + w[3] + '" data-g="' + w[0] + '">' + w[1] + '</span>').join(' ') +
         '\u00A0<span class="qg" data-p="' + x.e[1] + '" data-g="' + x.e[0] + '">\u06DD' + String(x.a).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) + '</span>';
       h += '<div class="ex"><p class="ar" lang="ar">' + words + '</p><div class="meta"><span class="ref">' + x.n + ' surasi, ' + x.a +
-           '-oyat</span><button class="play" data-a="' + pad(x.s) + pad(x.a) + '" aria-label="Oyatni tinglash">▶</button></div></div>';
+           '-oyat</span><button class="play" data-a="' + pad(x.s) + pad(x.a) + '" data-t="' + x.t.join(',') + '" aria-label="Oyatni tinglash">▶</button></div></div>';
     }
     h += '</section>';
   }
@@ -716,7 +744,7 @@ function renderSources(){
     '<h3>Qur’on matni va qiroati</h3><ul>' +
       '<li>Suralar va oyat misollari Madina mus’hafining (Qirol Fahd Qur’on bosmaxonasi) sahifa shriftlarida, bosma mus’hafning hozirgi nashridagi ko‘rinishida chiqadi. Shrift va so‘z belgilari: ' + a('https://quran.com/', 'quran.com') + '. Suralardagi so‘zlar islom.uz nashridagi bilan so‘zma-so‘z bir xil ekani tekshirilgan.</li>' +
       '<li>Shrift yuklanmaguncha (yoki internet uzilganda) o‘rnida oddiy usmoniy matn turadi: ' + a('https://alquran.cloud/', 'alquran.cloud') + '.</li>' +
-      '<li>Oyat misollarining qiroati: Mahmud Xalil al-Husariy (ta’limiy qiroat), fayllar ' + a('https://everyayah.com/', 'everyayah.com') + ' dan.</li>' +
+      '<li>Oyat misollarining qiroati tanlanadi: Mahmud Xalil al-Husariy (ta’limiy, sekin qiroat) va Mishoriy Roshid al-Afasiy — fayllar ' + a('https://everyayah.com/', 'everyayah.com') + ' dan; Badr at-Turkiy — sura yozuvlari va oyat vaqtlari ' + a('https://www.mp3quran.net/', 'mp3quran.net') + ' dan.</li>' +
     '</ul>' +
     '<h3>Shriftlar</h3><ul><li>Darslardagi arabcha matn: ' + a('https://fonts.google.com/specimen/Scheherazade+New', 'Scheherazade New') + ' — harflari alohida-alohida aniq ko‘rinadigan o‘quv shrifti. Zaxira usmoniy matn: ' + a('https://fonts.google.com/specimen/Amiri+Quran', 'Amiri Quran') + '.</li></ul>' +
     '<h3>Kitobda yo‘q, shu sahifada qo‘shilganlar</h3><ul>' +
@@ -746,7 +774,13 @@ $('main').addEventListener('click', e => {
   const q = e.target.closest('.q');
   if (q) { if (activeEl === q && !player.paused) return stopAll(); return playItem(q, false); }
   const p = e.target.closest('.play');
-  if (p) { if (activeEl === p && !player.paused) return stopAll(); queue = null; syncSeq(); return play(AYAH + p.dataset.a + '.mp3', p); }
+  if (p) { if (activeEl === p && !player.paused) return stopAll(); queue = null; syncSeq(); return playAyah(p); }
+  const qb = e.target.closest('.qb');
+  if (qb) {
+    qari = qb.dataset.qari; store.set('qari', qari); stopAll();
+    for (const b of document.querySelectorAll('.qb')) b.setAttribute('aria-checked', String(b.dataset.qari === qari));
+    return;
+  }
   if (e.target.id === 'seq') {
     if (queue) return stopAll();
     const items = [...document.querySelectorAll('#body .q')];

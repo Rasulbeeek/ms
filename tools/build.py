@@ -1,6 +1,6 @@
 """Build a single mobile-friendly HTML of "Muallimi soniy" from the islom.uz book API dump.
 
-Usage: python3 -I build.py <book.json> <quran.json> <template.html> <out.html> <yt_lists.json> <qcf.json>
+Usage: python3 -I build.py <book.json> <quran.json> <template.html> <out.html> <yt_lists.json> <qcf.json> <ayah_timings.json>
        python3 -I build.py --refs <quran.json> <refs.txt>     (first step: which ayahs are needed)
 """
 import json
@@ -14,7 +14,7 @@ if REFS_ONLY:
     quran_path, refs_out = sys.argv[2:4]
     book = {"pages": []}
 else:
-    book_path, quran_path, tpl_path, out_path, yt_path, qcf_path = sys.argv[1:7]
+    book_path, quran_path, tpl_path, out_path, yt_path, qcf_path, timings_path = sys.argv[1:8]
     book = json.load(open(book_path, encoding="utf-8"))["data"]
 surahs = json.load(open(quran_path, encoding="utf-8"))["data"]["surahs"]
 assert len(surahs) == 114, "expected 114 surahs"
@@ -177,6 +177,7 @@ if REFS_ONLY:
 # [kind, v1 glyph, v1 page, Unicode text, v2 glyph, v2 page]: the page shows the v2 glyphs (the current print);
 # the v1 glyphs are the ones islom.uz uses for its surah pages and are kept only to cross-check the wording against it.
 QCF = json.load(open(qcf_path, encoding="utf-8"))
+TIMINGS = json.load(open(timings_path, encoding="utf-8"))
 G, P = 4, 5
 assert all(len(w) == 6 and w[G].strip() and w[P] for v in QCF.values() for w in v), "qcf.json lacks v2 glyphs: run fetch_qcf.py again"
 
@@ -450,7 +451,8 @@ for page in book["pages"]:
         item["x"] = []
         for s, a, flags in ex:
             words, end = qcf_words(f"{s}:{a}", AY[(s, a)], flags)
-            item["x"].append({"s": s, "a": a, "n": SURAH_UZ[s - 1], "w": words, "e": end})
+            # "t": where this ayah starts and ends (ms) inside a whole-surah recording, for the reciter who has no per-ayah files
+            item["x"].append({"s": s, "a": a, "n": SURAH_UZ[s - 1], "w": words, "e": end, "t": TIMINGS[f"{s:03d}{a:03d}"]})
     lessons.append(item)
 
 assert [l["id"] for l in lessons] == list(range(82)), "lesson ids are not contiguous"
